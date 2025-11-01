@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iORA UBID</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f8f9fa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding-top: 50px;
+    }
+
+    .app-container {
+      background: white;
+      padding: 2rem;
+      border-radius: 18px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      margin-bottom: 1rem;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: #333;
+    }
+
+    section {
+      margin-bottom: 2rem;
+    }
+
+    .btn {
+      border: none;
+      padding: 0.6rem 1.2rem;
+      margin-right: 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+      color: white;
+    }
+
+    .btn-primary {
+      background: #007bff;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+    }
+
+    .btn-reset {
+      background: #dc3545;
+    }
+
+    .btn:hover {
+      opacity: 0.85;
+    }
+
+    .checkbox-item {
+      display: block;
+      margin: 0.4rem 0;
+      cursor: pointer;
+    }
+
+    .selected-items {
+      margin-top: 1rem;
+      color: #555;
+    }
+
+    select {
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <h1>iORA dashboard Unified Business Intelligence Dashboard</h1>
+
+    <section>
+      <h2>Buttons</h2>
+      <button class="btn btn-primary" onclick="handleClick('Primary')">Primary</button>
+      <button class="btn btn-secondary" onclick="handleClick('Secondary')">Secondary</button>
+      <button class="btn btn-reset" onclick="resetCheckboxes()">Reset</button>
+    </section>
+
+    <section>
+      <h2>Checkboxes</h2>
+      <label class="checkbox-item"><input type="checkbox" value="Option A" onchange="updateSelected()"> Option A</label>
+      <label class="checkbox-item"><input type="checkbox" value="Option B" onchange="updateSelected()"> Option B</label>
+      <label class="checkbox-item"><input type="checkbox" value="Option C" onchange="updateSelected()"> Option C</label>
+
+      <p class="selected-items" id="selectedText">✅ Selected: <strong>None</strong></p>
+    </section>
+  </div>
+
+  <form action="action_page.php">
+    <div class="app-container">
+      <label for="chart">Select graph</label>
+      <select id="chart" name="chart">
+        <option value="piechart">Pie chart</option>
+        <option value="bar">Bar graph</option>
+      </select>
+    </div>
+  </form>
+
+  <script>
+    function handleClick(type) {
+      alert(type + " button clicked!");
+    }
+
+    function updateSelected() {
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+      const selected = Array.from(checkboxes)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+
+      const selectedText = document.getElementById("selectedText");
+      selectedText.innerHTML = "✅ Selected: <strong>" + (selected.join(", ") || "None") + "</strong>";
+    }
+
+    function resetCheckboxes() {
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+      checkboxes.forEach(cb => cb.checked = false);
+      updateSelected();
+    }
+  </script>
+</body>
+</html>
