@@ -11,6 +11,8 @@ MEMBERS
 To run vue application..
 
 CMD 
+
 cd iORA/dashboard
+
 npm run dev
 
