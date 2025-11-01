@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <h1>My Vue.js Frontend Page</h1>
+    <h1>Vue.js Frontend Page</h1>
     <section class="button-section">
       <h2>Buttons</h2>
       <button @click="handleClick('Primary')" class="btn btn-primary">Primary</button>
@@ -18,7 +18,7 @@
       </p>
     </section>
     <section class="chart-section">
-      <h2>Pie Chart Example</h2>
+      <h2>{{ chartType === 'pie' ? 'Pie Chart Example' : 'Bar Chart Example' }}</h2>
       <canvas ref="chartCanvas" width="300" height="300"></canvas>
     </section>
     <section class="dropdown-section">
@@ -64,6 +64,7 @@ const updateChart = () => {
     myChart.update()
   }
 }
+
 
 // NEW: Function to recreate chart when type changes
 const recreateChart = () => {
