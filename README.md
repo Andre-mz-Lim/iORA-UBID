@@ -8,7 +8,8 @@ MEMBERS
 - Emir Ihsan Firas (21796571)
 
 
-To run vue application.
+To run vue application..
+
 CMD 
 cd iORA/dashboard
 npm run dev
