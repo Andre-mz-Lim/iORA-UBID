@@ -8,13 +8,13 @@ MEMBERS
 - Emir Ihsan Firas (21796571)
 
 Backend
-- Initialise Django
-1. Activate Environment:
-- windows:
-backend\Scripts\activate.bat
+- Initialise Django (Activate Environment):
 
-- MAC / LINUX
-source backend/bin/activate
+- windows:
+ backend\Scripts\activate.bat
+
+- MAC / LINUX: 
+ source backend/bin/activate
 
 To run vue application..
 
