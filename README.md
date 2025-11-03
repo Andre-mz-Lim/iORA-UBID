@@ -10,11 +10,11 @@ MEMBERS
 Backend
 - Initialise Django (Activate Environment):
 
-- windows:
- backend\Scripts\activate.bat
-
-- MAC / LINUX: 
- source backend/bin/activate
+ - windows:
+  backend\Scripts\activate.bat
+ 
+ - MAC / LINUX: 
+  source backend/bin/activate
 
 To run vue application..
 
