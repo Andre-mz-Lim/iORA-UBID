@@ -11,128 +11,118 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       min-height: 100vh;
       margin: 0;
-      padding-top: 50px;
+      padding: 20px;
+      gap: 30px;
     }
 
-    .app-container {
-      background: white;
-      padding: 2rem;
-      border-radius: 18px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-      margin-bottom: 1rem;
+    .logo {
+      width: 200px;
+      max-width: 40%;
+    }
+
+    .container { 
+      background-color: white;
+      padding: 40px 50px;
+      border-radius: 25px;
+      box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.1);
       width: 100%;
-      max-width: 800px;
+      max-width: 500px;
+      box-sizing: border-box;
+    }
+
+    @media only screen and (min-width: 768px) {
+      .container {
+        padding: 50px 60px;
+      }
     }
 
     h1 {
       text-align: center;
-      margin-bottom: 1.5rem;
+      margin-bottom: 2rem;
+      margin-top: 0;
+      color: #333;
+      font-size: 1.8rem;
+    }
+
+    .form-group {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      width: 100px;
+      text-align: right;
+      margin-right: 15px;
+      font-size: 0.95rem;
       color: #333;
     }
 
-    section {
-      margin-bottom: 2rem;
+    .text_field {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.95rem;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    .text_field:focus {
+      outline: none;
+      border-color: #666;
+    }
+
+    .btn-container {
+      text-align: center;
+      margin-top: 30px;
     }
 
     .btn {
+      padding: 10px 40px;
+      border-radius: 5px;
+      box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
       border: none;
-      padding: 0.6rem 1.2rem;
-      margin-right: 0.5rem;
-      border-radius: 6px;
+      background-color: white;
       cursor: pointer;
-      font-weight: 600;
-      transition: 0.2s;
-      color: white;
-    }
-
-    .btn-primary {
-      background: #007bff;
-    }
-
-    .btn-secondary {
-      background: #6c757d;
-    }
-
-    .btn-reset {
-      background: #dc3545;
+      font-size: 1rem;
+      transition: opacity 0.2s;
     }
 
     .btn:hover {
-      opacity: 0.85;
+      opacity: 0.7;
     }
 
-    .checkbox-item {
-      display: block;
-      margin: 0.4rem 0;
-      cursor: pointer;
-    }
-
-    .selected-items {
-      margin-top: 1rem;
-      color: #555;
-    }
-
-    select {
-      padding: 0.5rem;
-      border-radius: 6px;
-      border: 1px solid #ddd;
-      margin-left: 0.5rem;
+    a {
+      text-decoration: none;
     }
   </style>
 </head>
 <body>
-  <div class="app-container">
-    <h1>iORA dashboard Unified Business Intelligence Dashboard</h1>
+  
+  <img src="images/iora_logo.png" alt="company iora_logo" class="logo">
+  
+  <div class="container">
+    <h1>Login</h1>
+    
+    <div class="form-group">
+      <label class="field" for="staff_id">Staff ID:</label>
+      <input class="text_field" type="text" id="staff_id" name="staff_id" placeholder="12345678">
+    </div>
 
-    <section>
-      <h2>Buttons</h2>
-      <button class="btn btn-primary" onclick="handleClick('Primary')">Primary</button>
-      <button class="btn btn-secondary" onclick="handleClick('Secondary')">Secondary</button>
-      <button class="btn btn-reset" onclick="resetCheckboxes()">Reset</button>
-    </section>
+    <div class="form-group">
+      <label class="field" for="pw">Password:</label>
+      <input class="text_field" type="password" id="pw" name="pw">
+    </div>
 
-    <section>
-      <h2>Checkboxes</h2>
-      <label class="checkbox-item"><input type="checkbox" value="Option A" onchange="updateSelected()"> Option A</label>
-      <label class="checkbox-item"><input type="checkbox" value="Option B" onchange="updateSelected()"> Option B</label>
-      <label class="checkbox-item"><input type="checkbox" value="Option C" onchange="updateSelected()"> Option C</label>
-
-      <p class="selected-items" id="selectedText">✅ Selected: <strong>None</strong></p>
-    </section>
+    <div class="btn-container">
+      <a href="page.html">
+        <button class="btn">Confirm</button>
+      </a>
+    </div>
   </div>
 
-  <form action="action_page.php">
-    <div class="app-container">
-      <label for="chart">Select graph</label>
-      <select id="chart" name="chart">
-        <option value="piechart">Pie chart</option>
-        <option value="bar">Bar graph</option>
-      </select>
-    </div>
-  </form>
-
-  <script>
-    function handleClick(type) {
-      alert(type + " button clicked!");
-    }
-
-    function updateSelected() {
-      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
-      const selected = Array.from(checkboxes)
-        .filter(cb => cb.checked)
-        .map(cb => cb.value);
-
-      const selectedText = document.getElementById("selectedText");
-      selectedText.innerHTML = "✅ Selected: <strong>" + (selected.join(", ") || "None") + "</strong>";
-    }
-
-    function resetCheckboxes() {
-      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
-      checkboxes.forEach(cb => cb.checked = false);
-      updateSelected();
-    }
-  </script>
 </body>
 </html>
