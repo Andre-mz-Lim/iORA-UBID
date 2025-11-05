@@ -21,7 +21,7 @@ Backend
   cd ubid
   python3 manage.py runserver
 
-ubid : contain settings.py to include rest framework \n
+ubid : contain settings.py to include rest framework\
 dashboards : Django app
 
 To run vue application..
