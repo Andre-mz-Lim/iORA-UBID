@@ -9,17 +9,21 @@ MEMBERS
 - Andre Lim (21356412)
 - Emir Ihsan Firas (21796571)
 
-Backend
+Virtual Environment (venv)
 
 - Initialise Django (Activate Environment):
 
-- windows:
-  backend\Scripts\activate.bat
+1. Windows:
+   backend\Scripts\activate.bat
 
-- MAC / LINUX:
-  source backend/bin/activate
-  cd ubid
-  python3 manage.py runserver
+2. MAC / LINUX:
+   source backend/bin/activate\
+
+- Install dependencies\
+   pip install -r requirements.txt\
+
+Run Project\
+ python3 manage.py runserver
 
 ubid : contain settings.py to include rest framework\
 dashboards : Django app
