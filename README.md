@@ -1,26 +1,33 @@
 # iORA-UBID
+
 Capstone Project
 
 MEMBERS
+
 - Adi Ezakiel (21956579)
 - Mohamed Rafi (21864504)
 - Andre Lim (21356412)
 - Emir Ihsan Firas (21796571)
 
 Backend
+
 - Initialise Django (Activate Environment):
 
- - windows:
+- windows:
   backend\Scripts\activate.bat
- 
- - MAC / LINUX: 
+
+- MAC / LINUX:
   source backend/bin/activate
+  cd ubid
+  python3 manage.py runserver
+
+ubid : contain settings.py to include rest framework
+dashboards : Django app
 
 To run vue application..
 
-CMD 
+CMD
 
 cd iORA/dashboard
 
 npm run dev
-
