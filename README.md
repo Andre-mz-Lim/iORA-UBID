@@ -14,10 +14,10 @@ Virtual Environment (venv)
 - Initialise Django (Activate Environment):
 
 1. Windows:
-   backend\Scripts\activate.bat
+   venv\Scripts\activate.bat
 
 2. MAC / LINUX:
-   source backend/bin/activate
+   source venv/bin/activate
 
 - Install dependencies\
    pip install -r requirements.txt
