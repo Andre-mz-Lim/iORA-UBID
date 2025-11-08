@@ -4,9 +4,77 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>test page</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      height: 100vh;
+    }
 
-  <h1>test page 1 </h1>
+    .menu {
+      background-color: beige;
+      border: 2px solid black;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 20px;
+      width: 20%;
+      box-sizing: border-box;
+    }
 
-  <button onclick="history.back()">
-    Return
-  </button>
+    .header {
+      background-color: beige;
+      padding-left: 5%;
+      padding-top:5%;
+      flex: 1;
+      height: 15%;
+      box-sizing: border-box;
+      align-items: center;
+    }
+
+    .location{
+      height:10%;
+      display: flex;
+      flex-direction: row;
+      border: solid black;
+      
+    }
+
+    .logo {
+      width: 120px;
+      height: auto;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="menu">
+    <img src="images/iora_logo.png" alt="company iora_logo" class="logo">
+    <h1>test page 1</h1>
+    <button onclick="history.back()">Return</button>
+  </div>
+
+  <div class="header">
+    <h2>Hello, Adi</h2>
+  </div>
+  <div class="location">
+    <h2>Dashboards</h2>
+  </div>
+</body>
+</html>
