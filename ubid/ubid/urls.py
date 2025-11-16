@@ -20,7 +20,7 @@ from dashboards import views  # import your views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.main_page, name='main_page'),       # URL for the main page
-    path('login/', views.login, name='login'),         # URL for the login page
+    path('', views.login, name='login'),         # URL for the login page
+    path('main/', views.main_page, name='main_page'),       # URL for the main page
 ]
 
