@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Navigation Menu Page</title>
+  <title>iORA Main Page</title>
 
   <!--Importing vue and charts-->
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -11,6 +11,7 @@
 
   <style>
     body {
+      background-color: #ededed;
       margin: 0;
       padding: 0;
       font-family: Arial, sans-serif;
@@ -21,7 +22,7 @@
       top: 0;
       left: 0;
       height: 100vh;
-      background-color: beige;
+      background-color: white;
       border-right: 1px solid black;
       display: flex;
       flex-direction: column;
@@ -86,7 +87,7 @@
     }
 
     .header {
-      background-color: beige;
+      background-color: white;
       border-bottom: 1px solid black;
       padding: 20px;
       box-sizing: border-box;
@@ -135,13 +136,12 @@
 
     <div class="main-content">
       <div class="header">
-        <h2>Hello, {{ userName }}
-          <div>
-            <p>test</p>
+       <h2 style="display: flex; align-items: center; gap: 15px;">
+          Hello, {{ userName }}
+          <img src="images/test_pfp.jpg" alt="test profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
+          
           </div>
         </h2>
-      </div>
-
       <div class="content">
         <p>Dashboard > ERP </p>
 
