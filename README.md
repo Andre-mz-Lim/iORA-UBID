@@ -39,7 +39,7 @@ npm run dev
 
 
 Style sheet: 
-1. Login screen:
+1. Login screen/ Create account:
 
 <style>
     body {

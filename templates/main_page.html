@@ -1,9 +1,15 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<<<<<<< HEAD:main_page.html
   <title>iORA Main Page</title>
+=======
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <title>Navigation Menu Page</title>
+>>>>>>> 4420cd1d18121cd2aaa9c519a75ab38c12fdbdb9:templates/main_page.html
 
   <!--Importing vue and charts-->
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -122,7 +128,7 @@
 <body>
   <div id="app">
     <div class="menu">
-      <img src="images/iora_logo.png" alt="company iora_logo" class="logo">
+      <img src="{% static 'images/iora_logo.png' %}" alt="company iora_logo" class="logo">
       
       <div class="nav-links">
         <a href="#home" class="active">Home</a>
@@ -160,7 +166,7 @@
     createApp({
       data() {
         return {
-          userName: 'Adi',
+          userName: 'Adi', //change username in the future versions
           currentPage: 'home',
           charts: {}
         }

@@ -17,7 +17,11 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.1",
+<<<<<<< HEAD
     "vite": "^7.2.2",
+=======
+    "vite": "^7.2.0",
+>>>>>>> 4420cd1d18121cd2aaa9c519a75ab38c12fdbdb9
     "vite-plugin-vue-devtools": "^8.0.3"
   }
 }

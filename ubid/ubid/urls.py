@@ -16,7 +16,11 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from dashboards import views  # import your views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', views.login, name='login'),         # URL for the login page
+    path('main/', views.main_page, name='main_page'),       # URL for the main page
 ]
+
