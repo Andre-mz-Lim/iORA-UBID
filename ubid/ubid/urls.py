@@ -22,5 +22,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.login, name='login'),         # URL for the login page
     path('main/', views.main_page, name='main_page'),       # URL for the main page
+    path('create/', views.create_account, name='create_account'),
 ]
 
