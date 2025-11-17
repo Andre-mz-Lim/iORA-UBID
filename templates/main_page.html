@@ -4,12 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<<<<<<< HEAD:main_page.html
   <title>iORA Main Page</title>
-=======
   <link rel="stylesheet" href="{% static 'css/style.css' %}">
   <title>Navigation Menu Page</title>
->>>>>>> 4420cd1d18121cd2aaa9c519a75ab38c12fdbdb9:templates/main_page.html
 
   <!--Importing vue and charts-->
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -144,7 +141,7 @@
       <div class="header">
        <h2 style="display: flex; align-items: center; gap: 15px;">
           Hello, {{ userName }}
-          <img src="images/test_pfp.jpg" alt="test profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
+          <img src="{% static 'images/test_pfp.jpg' %}" alt="test profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
           
           </div>
         </h2>
