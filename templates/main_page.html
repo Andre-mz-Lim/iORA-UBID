@@ -139,12 +139,12 @@
 
     <div class="main-content">
       <div class="header">
-       <h2 style="display: flex; align-items: center; gap: 15px;">
-          Hello, {{ userName }}
+        <h2 style="display: flex; align-items: center; gap: 15px;">
+          Hello, {% verbatim %}{{ userName }}{% endverbatim %}
           <img src="{% static 'images/test_pfp.jpg' %}" alt="test profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
-          
-          </div>
         </h2>
+      </div>
+
       <div class="content">
         <p>Dashboard > ERP </p>
 
