@@ -11,5 +11,14 @@ def login(request):
 
 def create_account(request):
     return render(request, "create_account.html")
+
+def erp_dashboard(request):
+    return render(request, 'erp.html')
+
+def crm_dashboard(request):
+    return render(request, 'crm.html')
+
+def profile(request):
+    return render(request, 'profile.html')
 #def
  

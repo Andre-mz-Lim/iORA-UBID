@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}ERP Dashboard - iORA{% endblock %}
+
+{% block content %}
+  <p>Dashboard > ERP</p>
+  
+  <div class="chart-container">
+    <h3>Sales Chart</h3>
+    <canvas id="salesChart"></canvas>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const { createApp } = Vue;
+  createApp({
+    data() {
+      return {
+        charts: {}
+      }
+    },
+    mounted() {
+      this.initCharts();
+    },
+    methods: {
+      initCharts() {
+        const salesCtx = document.getElementById('salesChart');
+        this.charts.sales = new Chart(salesCtx, {
+          // Your chart config
+        });
+      }
+    }
+  }).mount('#app');
+</script>
+{% endblock %}

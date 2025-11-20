@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% include '_menu.html' %}
+{% block title %}ERP Dashboard - iORA{% endblock %}
+
+{% block content %}
+  <p>Dashboard > CRM</p>
+  
+  <div class="chart-container">
+    <h3>CRM Chart</h3>
+    <canvas id="salesChart"></canvas>
+  </div>
+
+  {% endblock %}

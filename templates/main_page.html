@@ -1,205 +1,59 @@
+{% extends 'base.html' %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>iORA Main Page</title>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
-  <title>Navigation Menu Page</title>
 
-  <!--Importing vue and charts-->
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> 
+{% block title %}ERP Dashboard - iORA{% endblock %}
 
-  <style>
-    body {
-      background-color: #ededed;
-      margin: 0;
-      padding: 0;
-      font-family: Arial, sans-serif;
-    }
+{% block content %}
+  <p>Dashboard > ERP</p>
 
-    .menu {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 100vh;
-      background-color: white;
-      border-right: 1px solid black;
-      display: flex;
-      flex-direction: column;
-      padding: 20px;
-      width: 20%;
-      box-sizing: border-box;
-      border-radius: 0px 0px 10px 0px;
-    }
-
-    .logo {
-      width: 120px;
-      height: auto;
-      flex-shrink: 0;
-      margin-bottom: 30px;
-    }
-
-    .nav-links {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 30px;
-    }
-
-    .nav-links a {
-      text-decoration: none;
-      color: #333;
-      padding: 12px 16px;
-      border-radius: 4px;
-      transition: background-color 0.3s;
-      font-size: 16px;
-    }
-
-    .nav-links a:hover {
-      background-color: rgba(0, 0, 0, 0.1);
-    }
-
-    .nav-links a.active {
-      background-color: rgba(0, 0, 0, 0.15);
-      font-weight: bold;
-    }
-
-    button {
-      padding: 10px 20px;
-      font-size: 1rem;
-      cursor: pointer;
-      background-color: #333;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      margin-top: auto;
-    }
-
-    button:hover {
-      opacity: 50%;
-    }
-
-    .main-content {
-      margin-left: 20%;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-
-    .header {
-      background-color: white;
-      border-bottom: 1px solid black;
-      padding: 20px;
-      box-sizing: border-box;
-    }
-
-    .content {
-      padding: 30px;
-      flex: 1;
-    }
-
-    h1 {
-      font-size: 1.5rem;
-      margin: 0 0 10px 0;
-    }
-
-    h2 {
-      margin: 0;
-    }
-
-    /* Chart container styles */
-    .chart-container {
-      background: white;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-      margin-top: 20px;
-      max-width: 600px;
-    }
-  </style>
-</head>
-
-<body>
-  <div id="app">
-    <div class="menu">
-      <img src="{% static 'images/iora_logo.png' %}" alt="company iora_logo" class="logo">
-      
-      <div class="nav-links">
-        <a href="#home" class="active">Home</a>
-        <a href="#dashboards">ERP dashboards</a>
-        <a href="#services">CRM dashboards</a>
-        <a href="#profile">Profile</a>
-      </div>
-
-      <button onclick="history.back()">← Return</button>
-    </div>
-
-    <div class="main-content">
-      <div class="header">
-        <h2 style="display: flex; align-items: center; gap: 15px;">
-          Hello, {% verbatim %}{{ userName }}{% endverbatim %}
-          <img src="{% static 'images/test_pfp.jpg' %}" alt="test profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
-        </h2>
-      </div>
-
-      <div class="content">
-        <p>Dashboard > ERP </p>
-
-        <!-- canvas for charts -->
-        <div class="chart-container">
-          <h3>Sales Chart</h3>
-          <canvas id="salesChart"></canvas>
-        </div>
-      </div>
-    </div>
+  <div class="chart-container">
+    <h3>Sales Chart</h3>
+    <canvas id="salesChart"></canvas>
   </div>
+{% endblock %}
 
-  <script>
-    const { createApp } = Vue;  
-    
-    createApp({
-      data() {
-        return {
-          userName: 'Adi', //change username in the future versions
-          currentPage: 'home',
-          charts: {}
-        }
-      },
-      mounted() {
-        this.initCharts();
-      },
-      methods: {
-        initCharts() {
-          // Example chart
-          const salesCtx = document.getElementById('salesChart');
-          this.charts.sales = new Chart(salesCtx, { 
-            type: 'bar',
-            data: {
-              labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-              datasets: [{
-                label: 'Sales',
-                data: [12, 19, 3, 5, 2, 3],
-                backgroundColor: 'rgba(54, 162, 235, 0.5)',
-                borderColor: 'rgba(54, 162, 235, 1)',
-                borderWidth: 1
-              }]
-            },
-            options: { 
-              responsive: true,  
-              maintainAspectRatio: true,
-              scales: {
-                y: {
-                  beginAtZero: true
-                }
+{% block extra_scripts %}
+<script>
+  const { createApp } = Vue;  
+  
+  createApp({
+    data() {
+      return {
+        userName: 'Adi',
+        currentPage: 'home',
+        charts: {}
+      }
+    },
+    mounted() {
+      this.initCharts();
+    },
+    methods: {
+      initCharts() {
+        const salesCtx = document.getElementById('salesChart');
+        this.charts.sales = new Chart(salesCtx, { 
+          type: 'bar',
+          data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+              label: 'Sales',
+              data: [12, 19, 3, 5, 2, 3],
+              backgroundColor: 'rgba(54, 162, 235, 0.5)',
+              borderColor: 'rgba(54, 162, 235, 1)',
+              borderWidth: 1
+            }]
+          },
+          options: { 
+            responsive: true,  
+            maintainAspectRatio: true,
+            scales: {
+              y: {
+                beginAtZero: true
               }
             }
-          });
-        }
+          }
+        });
       }
-    }).mount('#app'); 
-  </script>
-</body>
-</html>
+    }
+  }).mount('#app'); 
+</script>
+{% endblock %}

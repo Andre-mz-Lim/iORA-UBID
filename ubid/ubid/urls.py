@@ -23,5 +23,8 @@ urlpatterns = [
     path('', views.login, name='login'),         # URL for the login page
     path('main/', views.main_page, name='main_page'),       # URL for the main page
     path('create/', views.create_account, name='create_account'),
+    path('erp/', views.erp_dashboard, name='erp'),
+    path('crm/', views.crm_dashboard, name='crm'),
+    path('profile/', views.profile, name='profile'),
 ]
 
