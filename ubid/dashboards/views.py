@@ -18,6 +18,12 @@ def erp_dashboard(request):
 def crm_dashboard(request):
     return render(request, 'crm.html')
 
+def dashboard3(request):
+    return render(request, 'dashboard3.html')
+
+def dashboard4(request):
+    return render(request, 'dashboard4.html')
+
 def profile(request):
     return render(request, 'profile.html')
 #def

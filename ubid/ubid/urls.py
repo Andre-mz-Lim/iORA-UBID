@@ -25,6 +25,8 @@ urlpatterns = [
     path('create/', views.create_account, name='create_account'),
     path('erp/', views.erp_dashboard, name='erp'),
     path('crm/', views.crm_dashboard, name='crm'),
+    path('dashboard3/', views.dashboard3, name='dashboard3'),
+    path('dashboard4/', views.dashboard4, name='dashboard4'),
     path('profile/', views.profile, name='profile'),
 ]
 
