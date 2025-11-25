@@ -5,10 +5,35 @@
 
 {% block content %}
 <style>
+  .background-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 40vh;
+    background-image: url("{% static 'images/background.jpg' %}");
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+
+  /*
+  .page-label p {
+    margin: 0;
+    font-weight: 600;
+    font-size: 16px;
+    color: #333;
+  }*/
+
   .profile_container{
     display: flex;
     flex-direction: row;
     gap: 100px;
+    position: relative;
+    z-index: 1;
   }
 
   .profile_public{
@@ -180,33 +205,14 @@
     background-color: #6c757d;
     color: white;
   }
-
-  body {
-  background-color: #ededed;
-}
-
-.background-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 40vh;
-  background-image: url("{% static 'images/background.jpg' %}");
-  background-size: cover;
-  background-position: center top;
-  background-repeat: no-repeat;
-  z-index: -2; /* Change from -1 to 0 */
-}
-
-.main-content {
-  position: relative;
-  z-index: -1; /* Ensure content appears above background */
-}
 </style>
 
   <div class="background-overlay"></div>
   
-  <p style="background-color: white;">Profile page</p>
+  <div class="page-label">
+    <p>Profile page</p>
+  </div>
+  
   <div class="profile_container">
     <div class="profile_public">
       <h3>User</h3>
