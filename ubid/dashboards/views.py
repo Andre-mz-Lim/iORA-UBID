@@ -24,7 +24,14 @@ def dashboard3(request):
 def dashboard4(request):
     return render(request, 'dashboard4.html')
 
+def dashboard5(request):
+    return render(request, 'dashboard5.html')
+
+def dashboard6(request):
+    return render(request, 'dashboard6.html')
+
 def profile(request):
     return render(request, 'profile.html')
+    
 #def
  

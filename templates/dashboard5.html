@@ -1,0 +1,55 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Dashboard 5 -
+iORA{% endblock %} {% block content %}
+<p>Dashboard > Dashboard 5</p>
+
+<div class="chart-container">
+  <h3>Sales Chart</h3>
+  <canvas id="salesChart"></canvas>
+</div>
+{% endblock %} {% block extra_scripts %}
+<script>
+  const { createApp } = Vue;
+
+  createApp({
+    data() {
+      return {
+        userName: "Adi",
+        currentPage: "home",
+        charts: {},
+      };
+    },
+    mounted() {
+      this.initCharts();
+    },
+    methods: {
+      initCharts() {
+        const salesCtx = document.getElementById("salesChart");
+        this.charts.sales = new Chart(salesCtx, {
+          type: "bar",
+          data: {
+            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+            datasets: [
+              {
+                label: "Sales",
+                data: [12, 19, 3, 5, 2, 3],
+                backgroundColor: "rgba(54, 162, 235, 0.5)",
+                borderColor: "rgba(54, 162, 235, 1)",
+                borderWidth: 1,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            scales: {
+              y: {
+                beginAtZero: true,
+              },
+            },
+          },
+        });
+      },
+    },
+  }).mount("#app");
+</script>
+{% endblock %}
