@@ -1,10 +1,299 @@
 {% extends 'base.html' %}
+{% load static %}
 {% include '_menu.html' %}
 {% block title %}ERP Dashboard - iORA{% endblock %}
 
 {% block content %}
-  <p>Profile</p>
-  
-  
+<style>
+  .background-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 40vh;
+    background-image: url("{% static 'images/background.jpg' %}");
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    z-index: -1;
+    pointer-events: none;
+  }
 
-  {% endblock %}
+
+  /*
+  .page-label p {
+    margin: 0;
+    font-weight: 600;
+    font-size: 16px;
+    color: #333;
+  }*/
+
+  .profile_container{
+    display: flex;
+    flex-direction: row;
+    gap: 100px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .profile_public{
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    height: 60vh;
+    width: 20%;
+    justify-content: space-between;
+  }
+
+  .profile_public h3 {
+    align-self: flex-start;
+    margin: 0;
+  }
+
+  .profile-pic-container {
+    height: 45%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .pfp {
+    height: 150px;
+    width: 150px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .btn-edit {
+    height: 25px;
+    width: 25px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-edit:hover {
+    opacity: 0.7;
+  }
+
+  .btn-edit img {
+    height: 100%;
+    width: 100%;
+  }
+
+  .user-details-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: 100%;
+    align-items: center;
+  }
+
+  .user-name {
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .user-title {
+    font-size: 14px;
+    color: #666;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .user-info {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 1px solid #ddd;
+    padding-top: 15px;
+  }
+
+  .user-info-item {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+  }
+
+  .user-info-item:last-child {
+    border-bottom: none;
+  }
+
+  .profile_private{
+    background-color: white;
+    border: 1px solid black;
+    border-radius: 5px;
+    padding: 20px;
+    height: 60vh;
+    width: 50%;
+    overflow-y: auto;
+  }
+
+  .profile_private h3 {
+    margin-bottom: 20px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .form-group.full-width {
+    grid-column: 1 / -1;
+  }
+
+  .field {
+    font-weight: 500;
+    font-size: 14px;
+    color: #333;
+  }
+
+  .text_field {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+
+  .text_field:focus {
+    outline: none;
+    border-color: #007bff;
+  }
+
+  .button-group {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .btn-primary {
+    background-color: #007bff;
+    color: white;
+  }
+
+  .btn-secondary {
+    background-color: #6c757d;
+    color: white;
+  }
+</style>
+
+  <div class="background-overlay"></div>
+  
+  <div class="page-label">
+    <p>Profile page</p>
+  </div>
+  
+  <div class="profile_container">
+    <div class="profile_public">
+      <h3>User</h3>
+      
+      <div class="profile-pic-container">
+        <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp">
+        <button class="btn-edit">
+          <img src="{% static 'images/edit_icon.webp' %}" style="height:100%; width:100%; display:block;" alt="Edit"/>
+        </button>
+      </div>
+
+      <div class="user-details-container">
+        
+        <div class="user-info">
+          <div class="user-info-item">
+            <strong>Name:</strong> <span>Input here</span>
+          </div>
+          <div class="user-info-item">
+            <strong>Email:</strong> <span>Input here</span>
+          </div>
+          <div class="user-info-item">
+            <strong>Role:</strong> <span>Input here</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile_private">
+      <h3>User details</h3>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="field" for="first_name">First name:</label>
+          <input class="text_field" type="text" id="first_name" name="first_name">
+        </div>
+
+        <div class="form-group">
+          <label class="field" for="last_name">Last name:</label>
+          <input class="text_field" type="text" id="last_name" name="last_name">
+        </div>
+
+        <div class="form-group">
+          <label class="field" for="email">Email:</label>
+          <input class="text_field" type="email" id="email" name="email">
+        </div>
+
+        <div class="form-group">
+          <label class="field" for="contact">Contact:</label>
+          <input class="text_field" type="tel" id="contact" name="contact">
+        </div>
+
+        <div class="form-group">
+          <label class="field" for="department">Department:</label>
+          <input class="text_field" type="text" id="department" name="department">
+        </div>
+
+        <div class="form-group">
+          <label class="field" for="position">Position:</label>
+          <input class="text_field" type="text" id="position" name="position">
+        </div>
+
+        <div class="form-group">
+          <label class="field" for="employee_id">Employee ID:</label>
+          <input class="text_field" type="text" id="employee_id" name="employee_id">
+        </div>
+
+        <div class="form-group">
+          <label class="field" for="join_date">Join Date:</label>
+          <input class="text_field" type="date" id="join_date" name="join_date">
+        </div>
+
+        <div class="form-group full-width">
+          <label class="field" for="address">Address:</label>
+          <input class="text_field" type="text" id="address" name="address">
+        </div>
+
+        <div class="button-group">
+          <button class="btn btn-primary">Save Changes</button>
+          <button class="btn btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
