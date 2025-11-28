@@ -107,25 +107,28 @@
   <img src="{% static 'images/iora_logo.png' %}" alt="company iora_logo" class="logo">
   
   <div class="container">
-    <h1>Login</h1>
-    
-    <div class="form-group">
-      <label class="field" for="staff_id">Staff ID:</label>
-      <input class="text_field" type="text" id="staff_id" name="staff_id" placeholder="12345678">
-    </div>
+    <form method ="POST">
+      {% csrf_token %}
+      {{form}}
+      <h1>Login</h1>
+      
+      <div class="form-group">
+        <label class="field" for="staff_id">Staff ID:</label>
+        <input class="text_field" type="text" id="staff_id" name="staff_id" placeholder="12345678">
+      </div>
 
-    <div class="form-group">
-      <label class="field" for="pw">Password:</label>
-      <input class="text_field" type="password" id="pw" name="pw">
-    </div>
+      <div class="form-group">
+        <label class="field" for="pw">Password:</label>
+        <input class="text_field" type="password" id="pw" name="pw">
+      </div>
 
-    <div class="btn-container">
-      <a href="{% url 'main_page' %}">
-        <button class="btn">Confirm</button>
-      </a>
-      <p>No account? Create account <a href="{% url 'create_account' %}">here</a></p>
-    </div>
-
+      <div class="btn-container">
+        <a href="{% url 'main_page' %}">
+          <button class="btn">Confirm</button>
+        </a>
+        <p>No account? Create account <a href="{% url 'create_account' %}">here</a></p>
+      </div>
+    </form>
   </div>
 
 </body>

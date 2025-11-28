@@ -156,7 +156,10 @@
         <a href="{% url 'dashboard8' %}" {% if request.resolver_match.url_name == 'dashboard8' %}class="active"{% endif %}>Dashboard 8</a>
         <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="active"{% endif %}>Profile</a>
       </div>
-      <button onclick="history.back()">← Return</button>
+        <button href="/logout/"  onclick="return confirmLogout(event)" style="text-decoration: none; margin-top: auto;">← Logout</button>
+
+  <!--<button onclick="confirmLogout(event)" style="text-decoration: none; margin-top: auto;" type="button">← Logout</button>
+  </a>-->
     </div>
 
     <div class="main-content">
@@ -175,4 +178,17 @@
 
   {% block extra_scripts %}{% endblock %}
 </body>
+
+
+</div>
+
+  <script>
+  function confirmLogout(event) {
+    event.preventDefault();
+    if (confirm('Are you sure you want to logout?')) {
+      window.location.href = '/logout/';
+    }
+    return false;
+  }
+  </script>
 </html>

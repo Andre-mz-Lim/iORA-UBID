@@ -1,0 +1,25 @@
+from django.urls import path
+from django.views.generic import RedirectView
+from . import views
+
+urlpatterns = [
+    # Redirect accounts/login/ to login/ (for Django's default auth redirects)
+    path("accounts/login/", RedirectView.as_view(pattern_name='login', permanent=False)),
+    
+    # Authentication URLs
+    path("login/", views.login, name="login"),
+    path("logout/", views.logout, name="logout"),
+    path("create/", views.create_account, name="create_account"),
+    
+    # Main application URLs
+    path("", views.main_page, name="main_page"),
+    path("profile/", views.profile, name="profile"),
+    
+    # Dashboard URLs
+    path("erp/", views.erp_dashboard, name="erp"),
+    path("crm/", views.crm_dashboard, name="crm"),
+    path("dashboard3/", views.dashboard3, name="dashboard3"),
+    path("dashboard4/", views.dashboard4, name="dashboard4"),
+    path("dashboard5/", views.dashboard5, name="dashboard5"),
+    path("dashboard6/", views.dashboard6, name="dashboard6"),
+]
