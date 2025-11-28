@@ -180,6 +180,12 @@ def dashboard6(request):
 
 
 @token_required
+def dashboard7(request):
+    return render(request, 'dashboard7.html')
+
+def dashboard8(request):
+    return render(request, 'dashboard8.html')
+
 def profile(request):
     context = {
         'staff_id': request.session.get('staff_id'),

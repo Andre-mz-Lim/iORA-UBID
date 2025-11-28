@@ -22,3 +22,17 @@ urlpatterns = [
     # Include all URLs from the dashboards app
     path('', include('dashboards.urls')),
 ]
+    path('', views.login, name='login'),         # URL for the login page
+    path('main/', views.main_page, name='main_page'),       # URL for the main page
+    path('create/', views.create_account, name='create_account'),
+    path('erp/', views.erp_dashboard, name='erp'),
+    path('crm/', views.crm_dashboard, name='crm'),
+    path('dashboard3/', views.dashboard3, name='dashboard3'),
+    path('dashboard4/', views.dashboard4, name='dashboard4'),
+    path('dashboard5/', views.dashboard5, name='dashboard5'),
+    path('dashboard6/', views.dashboard6, name='dashboard6'),
+    path('dashboard7/', views.dashboard7, name='dashboard7'),
+    path('dashboard8/', views.dashboard8, name='dashboard8'),
+    path('profile/', views.profile, name='profile'),
+]
+
