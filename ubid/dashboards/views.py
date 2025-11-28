@@ -30,6 +30,12 @@ def dashboard5(request):
 def dashboard6(request):
     return render(request, 'dashboard6.html')
 
+def dashboard7(request):
+    return render(request, 'dashboard7.html')
+
+def dashboard8(request):
+    return render(request, 'dashboard8.html')
+
 def profile(request):
     return render(request, 'profile.html')
     
