@@ -1,5 +1,7 @@
 asgiref==3.10.0
 Django==4.2.26
 djangorestframework==3.16.1
+PyMySQL==1.1.2
+python-dotenv==1.2.1
 sqlparse==0.5.3
 typing_extensions==4.15.0
