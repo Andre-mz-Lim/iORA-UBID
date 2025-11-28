@@ -16,19 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from dashboards import views 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('login', views.login, name='login'),        
-    path('', views.main_page, name='main_page'),      
-    path('create/', views.create_account, name='create_account'),
-    path('erp/', views.erp_dashboard, name='erp'),
-    path('crm/', views.crm_dashboard, name='crm'),
-    path('dashboard3/', views.dashboard3, name='dashboard3'),
-    path('dashboard4/', views.dashboard4, name='dashboard4'),
-    path('dashboard5/', views.dashboard5, name='dashboard5'),
-    path('dashboard6/', views.dashboard6, name='dashboard6'),
-    path('profile/', views.profile, name='profile'),
+    # Include all URLs from the dashboards app
+    path('', include('dashboards.urls')),
 ]
-

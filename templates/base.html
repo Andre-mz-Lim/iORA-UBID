@@ -154,7 +154,9 @@
         <a href="{% url 'dashboard6' %}" {% if request.resolver_match.url_name == 'dashboard6' %}class="active"{% endif %}>Dashboard 6</a>
         <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="active"{% endif %}>Profile</a>
       </div>
-      <button onclick="history.back()">← Return</button>
+        <a href="{% url 'logout' %}" style="text-decoration: none; margin-top: auto;">
+          <button type="button">← Logout</button>
+        </a>
     </div>
 
     <div class="main-content">
