@@ -22,4 +22,6 @@ urlpatterns = [
     path("dashboard4/", views.dashboard4, name="dashboard4"),
     path("dashboard5/", views.dashboard5, name="dashboard5"),
     path("dashboard6/", views.dashboard6, name="dashboard6"),
+    path("dashboard7/", views.dashboard7, name="dashboard7"),
+    path("dashboard8/", views.dashboard8, name="dashboard8"),
 ]

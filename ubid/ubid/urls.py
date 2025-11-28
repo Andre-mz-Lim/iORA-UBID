@@ -16,14 +16,14 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from dashboards import views  # Import views from the dashboards app
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     # Include all URLs from the dashboards app
     path('', include('dashboards.urls')),
-]
-    path('', views.login, name='login'),         # URL for the login page
-    path('main/', views.main_page, name='main_page'),       # URL for the main page
+    path('login/', views.login, name='login'),  # URL for the login page
+    path('login/', views.login, name='login'),  # URL for the login page
     path('create/', views.create_account, name='create_account'),
     path('erp/', views.erp_dashboard, name='erp'),
     path('crm/', views.crm_dashboard, name='crm'),
