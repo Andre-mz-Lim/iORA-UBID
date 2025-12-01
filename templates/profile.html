@@ -146,8 +146,18 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
-  }
 
+   
+  }
+  @media screen and (max-width: 1080px) {
+    .form-grid {
+      display:block;
+    }
+
+    .profile_private{
+      height: auto;
+    }
+  }
   .form-group {
     display: flex;
     flex-direction: column;
