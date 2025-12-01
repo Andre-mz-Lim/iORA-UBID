@@ -5,8 +5,11 @@ from django.contrib.auth import authenticate, login as auth_login, logout as aut
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_protect
+from django.urls import reverse
 from functools import wraps
 import secrets
+
+MAX_RECENT = 5
 
 
 # ==================== Custom Decorator ====================
@@ -131,7 +134,21 @@ def create_account(request):
     
     return render(request, "create_account.html")
 
+def _add_recent_dashboard(request, name, url_name):
+    recent = request.session.get("recent_dashboards", [])
+    url = reverse(url_name)
 
+    # Remove if it already exists
+    recent = [d for d in recent if d["url"] != url]
+
+    # Add to front
+    recent.insert(0, {"name": name, "url": url})
+
+    # Trim list
+    recent = recent[:MAX_RECENT]
+
+    request.session["recent_dashboards"] = recent
+    request.session.modified = True
 # ==================== Protected Views ====================
 
 @token_required
@@ -141,49 +158,59 @@ def main_page(request):
     print(f"User authenticated: {request.user.is_authenticated}")
     print(f"Session token exists: {'auth_token' in request.session}")
     print(f"Staff ID: {request.session.get('staff_id')}")
-    
+    print(f"Recent dashboards: {request.session.get('recent_dashboards', [])}")
+
     context = {
         'staff_id': request.session.get('staff_id'),
-        'user': request.user
+        'user': request.user,
+        'recent_dashboards': request.session.get('recent_dashboards', []),
     }
     return render(request, "main_page.html", context)
 
 
 @token_required
 def erp_dashboard(request):
+    _add_recent_dashboard(request, "ERP Dashboards", "erp")
     return render(request, 'erp.html')
 
 
 @token_required
 def crm_dashboard(request):
+    _add_recent_dashboard(request, "CRM Dashboards", "crm")
     return render(request, 'crm.html')
 
 
 @token_required
 def dashboard3(request):
+    _add_recent_dashboard(request, "Dashboard 3", "dashboard3")
     return render(request, 'dashboard3.html')
 
 
 @token_required
 def dashboard4(request):
+    _add_recent_dashboard(request, "Dashboard 4", "dashboard4")
     return render(request, 'dashboard4.html')
 
 
 @token_required
 def dashboard5(request):
+    _add_recent_dashboard(request, "Dashboard 5", "dashboard5")
     return render(request, 'dashboard5.html')
 
 
 @token_required
 def dashboard6(request):
+    _add_recent_dashboard(request, "Dashboard 6", "dashboard6")
     return render(request, 'dashboard6.html')
 
 
 @token_required
 def dashboard7(request):
+    _add_recent_dashboard(request, "Dashboard 7", "dashboard7")
     return render(request, 'dashboard7.html')
 
 def dashboard8(request):
+    _add_recent_dashboard(request, "Dashboard 8", "dashboard8")
     return render(request, 'dashboard8.html')
 
 def profile(request):

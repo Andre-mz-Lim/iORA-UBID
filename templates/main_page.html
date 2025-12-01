@@ -1,59 +1,162 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}ERP Dashboard - iORA{% endblock %}
-
-{% block content %}
-  <p>Dashboard > ERP</p>
-
+{% extends 'base.html' %} {% load static %} {% block title %}ERP Dashboard -
+iORA{% endblock %} {% block content %}
+<!--<p>Dashboard > ERP</p> -->
+<!---
   <div class="chart-container">
     <h3>Sales Chart</h3>
     <canvas id="salesChart"></canvas>
   </div>
-{% endblock %}
+-->
 
-{% block extra_scripts %}
-<script>
-  const { createApp } = Vue;  
-  
-  createApp({
-    data() {
-      return {
-        userName: 'Adi',
-        currentPage: 'home',
-        charts: {}
-      }
-    },
-    mounted() {
-      this.initCharts();
-    },
-    methods: {
-      initCharts() {
-        const salesCtx = document.getElementById('salesChart');
-        this.charts.sales = new Chart(salesCtx, { 
-          type: 'bar',
-          data: {
-            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-            datasets: [{
-              label: 'Sales',
-              data: [12, 19, 3, 5, 2, 3],
-              backgroundColor: 'rgba(54, 162, 235, 0.5)',
-              borderColor: 'rgba(54, 162, 235, 1)',
-              borderWidth: 1
-            }]
-          },
-          options: { 
-            responsive: true,  
-            maintainAspectRatio: true,
-            scales: {
-              y: {
-                beginAtZero: true
-              }
-            }
-          }
-        });
-      }
-    }
-  }).mount('#app'); 
-</script>
-{% endblock %}
+<div class="page-label">
+  <p>Home</p>
+</div>
+<div class="content-main">
+  <!-- breadcrumb / page label -->
+  <!-- <div
+    style="
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 18px;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 18px;
+    "
+  >
+    Home
+  </div> -->
+  <!-- Organization Summary Banner -->
+  <div
+    style="
+      background: white;
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+    "
+  >
+    <img
+      src="{% static 'images/iora_logo.png' %}"
+      alt="IORA Logo"
+      style="height: 80px; margin-right: 30px"
+    />
+    <div>
+      <h1 style="margin-bottom: 0; font-size: 2.1rem">
+        IORA Unified BI Dashboard
+      </h1>
+      <p style="margin-top: 6px; color: #555">
+        Analyze business performance, view live insights, and access key KPIs
+        from all organizational divisions.
+      </p>
+    </div>
+  </div>
+
+   <!-- recently viewed dashboards -->
+   <section
+   style="
+     background:#ffffff;
+     border-radius:12px;
+     padding:20px 24px 22px 24px;
+     box-shadow:0 1px 4px rgba(0,0,0,0.06);
+   "
+ >
+   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+     <div>
+       <h2 style="margin:0; font-size:1.15rem;">Recently viewed dashboards</h2>
+       <p style="margin:4px 0 0 0; color:#777; font-size:0.9rem;">
+         Jump back into dashboards you opened most recently.
+       </p>
+     </div>
+   </div>
+
+   {% if recent_dashboards %}
+     <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:8px;">
+       {% for item in recent_dashboards %}
+         <button
+           type="button"
+           onclick="window.location.href='{{ item.url }}';"
+           style="
+             padding:8px 18px;
+             border-radius:999px;
+             border:1px solid #2c7be5;
+             background-color:#f5f9ff;
+             color:#1f5fbf;
+             cursor:pointer;
+             font-size:0.9rem;
+             font-weight:500;
+             line-height:1.2;
+             transition:background-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s;
+           "
+           onmouseover="this.style.backgroundColor='#e3efff'; this.style.boxShadow='0 2px 5px rgba(0,0,0,0.08)';"
+           onmouseout="this.style.backgroundColor='#f5f9ff'; this.style.boxShadow='none';"
+           onmousedown="this.style.transform='translateY(1px)';"
+           onmouseup="this.style.transform='translateY(0)';"
+         >
+           {{ item.name }}
+         </button>
+       {% endfor %}
+     </div>
+   {% else %}
+     <p style="margin-top:10px; color:#777; font-size:0.9rem;">
+       You have not opened any dashboards yet. Select a dashboard from the left navigation to get started.
+     </p>
+   {% endif %}
+ </section>
+
+</div>
+
+  {% endblock %} {% block extra_scripts %}
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          userName: "Adi",
+          currentPage: "home",
+          charts: {},
+        };
+      },
+      mounted() {
+        this.initCharts();
+      },
+      methods: {
+        initCharts() {
+          const salesCtx = document.getElementById("salesChart");
+          this.charts.sales = new Chart(salesCtx, {
+            type: "bar",
+            data: {
+              labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+              datasets: [
+                {
+                  label: "Sales",
+                  data: [12, 19, 3, 5, 2, 3],
+                  backgroundColor: "rgba(54, 162, 235, 0.5)",
+                  borderColor: "rgba(54, 162, 235, 1)",
+                  borderWidth: 1,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                },
+              },
+            },
+          });
+        },
+      },
+    }).mount("#app");
+  </script>
+  {% endblock %}
+</div>
