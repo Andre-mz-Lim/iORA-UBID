@@ -120,14 +120,6 @@ def logout(request):
 
 @csrf_protect
 def create_account(request):
-    """
-    Create new user account (manual input names: staff_id, pw, pw_confirm).
-    
-    """
-    # Clear old messages on GET to start fresh
-    if request.method == 'GET':
-        list(get_messages(request))
-
     if request.method == 'POST':
         staff_id = request.POST.get('staff_id', '').strip()
         password = request.POST.get('pw', '')
@@ -142,27 +134,26 @@ def create_account(request):
             messages.error(request, 'Passwords do not match. Please try again.')
             return render(request, 'create_account.html')
 
-        # Check username existence early
+        # Check if the Staff ID already exists
         if User.objects.filter(username=staff_id).exists():
             messages.error(request, 'Staff ID already exists. Please choose another.')
             return render(request, 'create_account.html')
 
         try:
             with transaction.atomic():
-                # create_user hashes & saves the user
+                # Create the user
                 User.objects.create_user(username=staff_id, password=password)
 
             # Success: show message once on the login page
             messages.success(request, 'Account created successfully! You can now log in.')
-            return redirect(reverse('login') + '?from=signup')
+            return redirect(reverse('login'))  # Redirect to the login page
 
         except IntegrityError:
-            # Race condition or unique constraint triggered
             logger.exception("IntegrityError while creating user %s", staff_id)
-            messages.error(request, 'An account with that username already exists.')
+            messages.error(request, 'An account with that Staff ID already exists.')
             return render(request, 'create_account.html')
 
-    # GET (or fallthrough)
+    # GET request (or fallthrough)
     return render(request, 'create_account.html')
 
 
