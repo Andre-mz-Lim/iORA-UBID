@@ -34,6 +34,18 @@ def token_required(view_func):
     return wrapper
 
 
+def superuser_required(view_func):
+    """Decorator to restrict access to superusers only (must be used with token_required)."""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        # token_required should be applied outer to ensure authentication/session check first
+        if not getattr(request, 'user', None) or not request.user.is_superuser:
+            messages.error(request, 'You do not have permission to access that page.')
+            return redirect('main_page')
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
 # ==================== Authentication Views ====================
 
 def authView(request):
@@ -238,3 +250,60 @@ def profile(request):
         'user': request.user
     }
     return render(request, 'profile.html', context)
+
+
+# ==================== Account Management Views ====================
+@token_required
+def list_accounts(request):
+    """List all user accounts with links to edit/delete."""
+    users = User.objects.order_by('username').all()
+    return render(request, 'accounts_list.html', {'users': users})
+
+
+@token_required
+@csrf_protect
+def edit_account(request, user_id):
+    """Edit user details; password change is optional."""
+    user_obj = get_object_or_404(User, pk=user_id)
+
+    if request.method == 'POST':
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+        password_confirm = request.POST.get('password_confirm', '')
+        is_active = True if request.POST.get('is_active') == 'on' else False
+
+        # Update basic fields
+        user_obj.first_name = first_name
+        user_obj.last_name = last_name
+        user_obj.email = email
+        user_obj.is_active = is_active
+
+        # Update password if provided
+        if password or password_confirm:
+            if password != password_confirm:
+                messages.error(request, 'Passwords do not match.')
+                return render(request, 'edit_account.html', {'user_obj': user_obj})
+            user_obj.set_password(password)
+
+        user_obj.save()
+        messages.success(request, 'Account updated successfully.')
+        return redirect('accounts_list')
+
+    return render(request, 'edit_account.html', {'user_obj': user_obj})
+
+
+@token_required
+@csrf_protect
+def delete_account(request, user_id):
+    """Show confirmation and delete the user on POST."""
+    user_obj = get_object_or_404(User, pk=user_id)
+
+    if request.method == 'POST':
+        username = user_obj.username
+        user_obj.delete()
+        messages.success(request, f'Account "{username}" deleted successfully.')
+        return redirect('accounts_list')
+
+    return render(request, 'confirm_delete.html', {'user_obj': user_obj})
