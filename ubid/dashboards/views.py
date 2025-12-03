@@ -12,7 +12,7 @@ import secrets
 MAX_RECENT = 5
 
 
-# ==================== Custom Decorator ====================
+# ==================== decorator ====================
 
 def token_required(view_func):
     """Custom decorator to check both login and token"""
@@ -30,7 +30,7 @@ def token_required(view_func):
     return wrapper
 
 
-# ==================== Authentication Views ====================
+# ==================== authentication ====================
 
 def authView(request):
     if request.method == "POST":
@@ -65,10 +65,10 @@ def login(request):
         print(f"Authentication result: {user}")
         
         if user is not None:
-            # Login the user (creates session)
+            # Login the user and creates session
             auth_login(request, user)
             
-            # Generate a unique token for additional security
+            # Generates a unique token for additional security
             token = secrets.token_urlsafe(32)
             
             # Store token in session
