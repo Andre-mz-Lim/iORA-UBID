@@ -4,149 +4,189 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
     <title>Create account</title>
+
     <style>
       body {
-        font-family: "Segoe UI", sans-serif;
-        background-color: #f8f9fa;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
-        min-height: 100vh;
+        justify-content: flex-start;
+        font-family: "Segoe UI", sans-serif;
+        background-color: #f7f8fb; /* same light grey as login */
+      }
+
+      .messages {
+        margin-top: 15px;
+        padding: 10px;
+        border: 1px solid #f5c6cb;
+        border-radius: 4px;
+        background-color: #f8d7da;
+        color: #721c24;
+        font-size: 14px;
+      }
+
+      .message {
         margin: 0;
-        padding: 20px;
-        gap: 30px;
       }
 
       .logo {
-        width: 200px;
-        max-width: 40%;
+        width: 160px;
+        margin-top: 70px;
+        margin-bottom: 40px;
       }
 
-      .container {
-        background-color: white;
-        padding: 40px 50px;
-        border-radius: 25px;
-        box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.1);
-        width: 100%;
-        max-width: 500px;
+      .card {
+        background: #ffffff;
+        border-radius: 26px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        padding: 40px 70px 36px 70px;
         box-sizing: border-box;
+        text-align: center;
       }
 
-      @media only screen and (min-width: 768px) {
-        .container {
-          padding: 50px 60px;
+      @media (max-width: 640px) {
+        .card {
+          padding: 32px 24px;
+          width: 90%;
         }
       }
 
       h1 {
-        text-align: center;
-        margin-bottom: 2rem;
-        margin-top: 0;
-        color: #333;
-        font-size: 1.8rem;
+        margin: 0 0 28px 0;
+        font-size: 1.9rem;
+        font-weight: 700;
+        color: #333333;
       }
 
-      .form-group {
+      .form-row {
         display: flex;
         align-items: center;
-        margin-bottom: 20px;
+        margin-bottom: 18px;
+        font-size: 0.98rem;
+        color: #333333;
       }
 
-      .field {
-        width: 135px;
+      .form-row label {
+        width: 110px; /* aligns like login */
         text-align: right;
-        margin-right: 15px;
-        font-size: 0.95rem;
-        color: #333;
+        margin-right: 16px;
       }
 
-      .text_field {
-        flex: 1;
-        padding: 8px 12px;
-        border: 1px solid #ccc;
+      .text-field {
+        width: 260px;
+        padding: 8px 10px;
+        border: 1px solid #d1d5db;
         border-radius: 4px;
         font-size: 0.95rem;
-        font-family: "Segoe UI", sans-serif;
+        font-family: inherit;
       }
 
-      .text_field:focus {
+      .text-field:focus {
         outline: none;
-        border-color: #666;
-      }
-
-      .btn-container {
-        text-align: center;
-        margin-top: 30px;
+        border-color: #a3a3a3;
+        box-shadow: 0 0 0 1px #e5e7eb;
       }
 
       .btn {
-        padding: 10px 40px;
-        border-radius: 5px;
-        box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
+        margin-top: 26px;
+        padding: 10px 60px;
+        border-radius: 8px;
         border: none;
-        background-color: white;
-        cursor: pointer;
+        background-color: #ffffff;
+        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
         font-size: 1rem;
-        transition: opacity 0.2s;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.05s ease;
       }
 
       .btn:hover {
-        opacity: 0.7;
+        opacity: 0.8;
+      }
+      .btn:active {
+        transform: translateY(1px);
       }
 
-      a {
+      .footer-text {
+        margin-top: 22px;
+        font-size: 0.9rem;
+        color: #333333;
+      }
+
+      .footer-text a {
+        color: #4c1d95; /* same purple as “here” link */
         text-decoration: none;
+      }
+
+      .footer-text a:hover {
+        text-decoration: underline;
       }
     </style>
   </head>
+
   <body>
     <img
       src="{% static 'images/iora_logo.png' %}"
-      alt="company iora_logo"
+      alt="IORA logo"
       class="logo"
     />
 
-    <div class="container">
+    <div class="card">
       <h1>Create account</h1>
 
-      <div class="form-group">
-        <label class="field" for="staff_id">Staff ID:</label>
-        <input
-          class="text_field"
-          type="text"
-          id="staff_id"
-          name="staff_id"
-          placeholder="12345678"
-        />
-      </div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+          <label for="staff_id">Staff ID:</label>
+          <input
+            id="staff_id"
+            name="staff_id"
+            type="text"
+            class="text-field"
+            placeholder="12345678"
+            required
+          />
+        </div>
 
-      <div class="form-group">
-        <label class="field" for="first_name">Password:</label>
-        <input class="text_field" type="Password" id="pwd" name="Password" />
-      </div>
+        <div class="form-row">
+          <label for="pw">Password:</label>
+          <input
+            id="pw"
+            name="pw"
+            type="password"
+            class="text-field"
+            required
+          />
+        </div>
 
-      <div class="form-group">
-        <label class="field" for="last_name">Confirm Password:</label>
-        <input class="text_field" type="Password" id="pwd" name="Password" />
-      </div>
-      <!--
-    <div class="form-group">
-      <label class="field" for="contact">Contact:</label>
-      <input class="text_field" type="text" id="contact" name="contact">
-    </div>
+        <div class="form-row">
+          <label for="pw_confirm">Confirm password:</label>
+          <input
+            id="pw_confirm"
+            name="pw_confirm"
+            type="password"
+            class="text-field"
+            required
+          />
+        </div>
 
-    <div class="form-group">
-      <label class="field" for="email">email:</label>
-      <input class="text_field" type="text" id="email" name="email">
-    </div>
-  -->
-      <div class="btn-container">
-        <a href="{% url 'login' %}">
-          <button class="btn">Confirm</button>
-        </a>
+        {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+          <p class="message {{ message.tags }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn">Confirm</button>
+      </form>
+
+      <div class="footer-text">
+        Already have an account?
+        <a href="{% url 'login' %}">Login here</a>
       </div>
     </div>
   </body>
