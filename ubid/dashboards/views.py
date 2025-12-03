@@ -1,4 +1,5 @@
-from django.shortcuts import render, redirect
+# views.py
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
@@ -8,12 +9,15 @@ from django.views.decorators.csrf import csrf_protect
 from django.urls import reverse
 from functools import wraps
 import secrets
+from django.db import IntegrityError, transaction
+from django.contrib.messages import get_messages
+import logging
+from django.urls import NoReverseMatch
 
+logger = logging.getLogger(__name__)
 MAX_RECENT = 5
 
-
 # ==================== Custom Decorator ====================
-
 def token_required(view_func):
     """Custom decorator to check both login and token"""
     @wraps(view_func)
@@ -21,11 +25,11 @@ def token_required(view_func):
         if not request.user.is_authenticated:
             messages.error(request, 'Please login to access this page')
             return redirect('login')
-        
+
         if 'auth_token' not in request.session:
             messages.error(request, 'Session expired. Please login again')
             return redirect('login')
-        
+
         return view_func(request, *args, **kwargs)
     return wrapper
 
@@ -46,47 +50,64 @@ def authView(request):
 
 @csrf_protect
 def login(request):
-    """Login view with token generation and session management"""
+    """
+    Login view with token generation and session management.
+    Behavior: On GET, we clear stale messages unless the request has ?from=signup
+    so that signup -> redirect(login) can still display the fresh success message once.
+    """
+    # When arriving via GET from other pages, clear leftover messages so stale ones
+    # don't appear. Preserve messages when redirecting from signup (from=signup).
+    if request.method == 'GET':
+        if request.GET.get('from') != 'signup':
+            # consume any previously stored messages (marks them used)
+            list(get_messages(request))
+
     if request.method == 'POST':
         staff_id = request.POST.get('staff_id')
         password = request.POST.get('pw')
-        
-        # Debug output
-        print(f"Login attempt - Staff ID: {staff_id}")
-        
+
+        logger.debug("Login attempt - Staff ID: %s", staff_id)
+
         # Validate input
         if not staff_id or not password:
             messages.error(request, 'Please provide both Staff ID and Password')
             return render(request, 'login.html')
-        
+
         # Authenticate user using staff_id as username
         user = authenticate(request, username=staff_id, password=password)
-        
-        print(f"Authentication result: {user}")
-        
+        logger.debug("Authentication result: %s", user)
+
         if user is not None:
             # Login the user (creates session)
             auth_login(request, user)
-            
-            # Generate a unique token for additional security
+
+            # rotate session key to mitigate session fixation
+            try:
+                request.session.cycle_key()
+            except Exception:
+                # older Django versions / rare backends might not support cycle_key
+                logger.exception("session.cycle_key() failed; continuing without it")
+
+            # Generate a unique token for additional security (optional)
             token = secrets.token_urlsafe(32)
-            
+
             # Store token in session
             request.session['auth_token'] = token
             request.session['staff_id'] = staff_id
-            
+
             # Set session expiry (1 hour)
             request.session.set_expiry(3600)
-            
-            print(f"Login successful! Token: {token[:10]}...")
-            print(f"Session data: {dict(request.session.items())}")
-            
+
+            request.session.modified = True
+
+            logger.info("Login successful for %s", staff_id)
             messages.success(request, 'Login successful!')
             return redirect('main_page')
         else:
             messages.error(request, 'Invalid Staff ID or Password')
             return render(request, 'login.html')
-    
+
+    # GET fallthrough renders the login form
     return render(request, "login.html")
 
 
@@ -97,69 +118,72 @@ def logout(request):
     return redirect('login')
 
 
+@csrf_protect
 def create_account(request):
-    """Create new user account"""
-    if request.method == 'POST':
-        staff_id = request.POST.get('staff_id')
-        password = request.POST.get('pw')
-        password_confirm = request.POST.get('pw_confirm')
-        email = request.POST.get('email', '')
-        
-        # Validation
-        if not staff_id or not password:
-            messages.error(request, 'Staff ID and Password are required')
-            return render(request, 'create_account.html')
-        
-        if password != password_confirm:
-            messages.error(request, 'Passwords do not match')
-            return render(request, 'create_account.html')
-        
-        if User.objects.filter(username=staff_id).exists():
-            messages.error(request, 'Staff ID already exists')
-            return render(request, 'create_account.html')
-        
-        # Create user
-        try:
-            user = User.objects.create_user(
-                username=staff_id,
-                password=password,
-                email=email
-            )
-            
-            messages.success(request, 'Account created successfully! Please login.')
-            return redirect('login')
-        except Exception as e:
-            messages.error(request, f'Error creating account: {str(e)}')
-            return render(request, 'create_account.html')
+    """
+    Create new user account (manual input names: staff_id, pw, pw_confirm).
     
-    return render(request, "create_account.html")
+    """
+    # Clear old messages on GET to start fresh
+    if request.method == 'GET':
+        list(get_messages(request))
+
+    if request.method == 'POST':
+        staff_id = request.POST.get('staff_id', '').strip()
+        password = request.POST.get('pw', '')
+        password_confirm = request.POST.get('pw_confirm', '')
+
+        # Basic validation
+        if not staff_id or not password or not password_confirm:
+            messages.error(request, 'All fields are required.')
+            return render(request, 'create_account.html')
+
+        if password != password_confirm:
+            messages.error(request, 'Passwords do not match. Please try again.')
+            return render(request, 'create_account.html')
+
+        # Check username existence early
+        if User.objects.filter(username=staff_id).exists():
+            messages.error(request, 'Staff ID already exists. Please choose another.')
+            return render(request, 'create_account.html')
+
+        try:
+            with transaction.atomic():
+                # create_user hashes & saves the user
+                User.objects.create_user(username=staff_id, password=password)
+
+            # Success: show message once on the login page
+            messages.success(request, 'Account created successfully! You can now log in.')
+            return redirect(reverse('login') + '?from=signup')
+
+        except IntegrityError:
+            # Race condition or unique constraint triggered
+            logger.exception("IntegrityError while creating user %s", staff_id)
+            messages.error(request, 'An account with that username already exists.')
+            return render(request, 'create_account.html')
+
+    # GET (or fallthrough)
+    return render(request, 'create_account.html')
+
 
 def _add_recent_dashboard(request, name, url_name):
     recent = request.session.get("recent_dashboards", [])
-    url = reverse(url_name)
+    try:
+        url = reverse(url_name)
+    except NoReverseMatch:
+        logger.warning("reverse() failed for url_name=%s", url_name)
+        return
 
-    # Remove if it already exists
-    recent = [d for d in recent if d["url"] != url]
-
-    # Add to front
+    recent = [d for d in recent if d.get("url") != url]
     recent.insert(0, {"name": name, "url": url})
-
-    # Trim list
-    recent = recent[:MAX_RECENT]
-
-    request.session["recent_dashboards"] = recent
+    request.session["recent_dashboards"] = recent[:MAX_RECENT]
     request.session.modified = True
+
+
 # ==================== Protected Views ====================
 
 @token_required
 def main_page(request):
-    """Main page view - protected"""
-    # Debug: Print session info
-    print(f"User authenticated: {request.user.is_authenticated}")
-    print(f"Session token exists: {'auth_token' in request.session}")
-    print(f"Staff ID: {request.session.get('staff_id')}")
-    print(f"Recent dashboards: {request.session.get('recent_dashboards', [])}")
-
     context = {
         'staff_id': request.session.get('staff_id'),
         'user': request.user,
@@ -209,10 +233,14 @@ def dashboard7(request):
     _add_recent_dashboard(request, "Dashboard 7", "dashboard7")
     return render(request, 'dashboard7.html')
 
+
+@token_required
 def dashboard8(request):
     _add_recent_dashboard(request, "Dashboard 8", "dashboard8")
     return render(request, 'dashboard8.html')
 
+
+@token_required
 def profile(request):
     context = {
         'staff_id': request.session.get('staff_id'),
