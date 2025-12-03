@@ -10,7 +10,12 @@ urlpatterns = [
     path("login/", views.login, name="login"),
     path("logout/", views.logout, name="logout"),
     path("create/", views.create_account, name="create_account"),
-    
+
+    # Account management
+    path("accounts/", views.list_accounts, name="accounts_list"),
+    path("accounts/<int:user_id>/edit/", views.edit_account, name="edit_account"),
+    path("accounts/<int:user_id>/delete/", views.delete_account, name="delete_account"),
+
     # Main application URLs
     path("", views.main_page, name="main_page"),
     path("profile/", views.profile, name="profile"),
