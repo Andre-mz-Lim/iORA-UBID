@@ -239,10 +239,10 @@
         
         <div class="user-info">
           <div class="user-info-item">
-            <strong>Name:</strong> <span>Input here</span>
+            <strong>Name:</strong> <span>{{ user.first_name|default:'u.user' }}</span>
           </div>
           <div class="user-info-item">
-            <strong>Email:</strong> <span>Input here</span>
+            <strong>Email:</strong> <span>{{ user.email|default:'u.email' }}</span>
           </div>
           <div class="user-info-item">
             <strong>Role:</strong> <span>Input here</span>

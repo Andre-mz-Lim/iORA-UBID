@@ -17,7 +17,9 @@ from django.urls import NoReverseMatch
 logger = logging.getLogger(__name__)
 MAX_RECENT = 5
 
-# ==================== Custom Decorator ====================
+
+# ==================== decorator ====================
+
 def token_required(view_func):
     """Custom decorator to check both login and token"""
     @wraps(view_func)
@@ -34,19 +36,7 @@ def token_required(view_func):
     return wrapper
 
 
-def superuser_required(view_func):
-    """Decorator to restrict access to superusers only (must be used with token_required)."""
-    @wraps(view_func)
-    def wrapper(request, *args, **kwargs):
-        # token_required should be applied outer to ensure authentication/session check first
-        if not getattr(request, 'user', None) or not request.user.is_superuser:
-            messages.error(request, 'You do not have permission to access that page.')
-            return redirect('main_page')
-        return view_func(request, *args, **kwargs)
-    return wrapper
-
-
-# ==================== Authentication Views ====================
+# ==================== authentication ====================
 
 def authView(request):
     if request.method == "POST":
@@ -62,16 +52,8 @@ def authView(request):
 
 @csrf_protect
 def login(request):
-    """
-    Login view with token generation and session management.
-    Behavior: On GET, we clear stale messages unless the request has ?from=signup
-    so that signup -> redirect(login) can still display the fresh success message once.
-    """
-    # When arriving via GET from other pages, clear leftover messages so stale ones
-    # don't appear. Preserve messages when redirecting from signup (from=signup).
     if request.method == 'GET':
         if request.GET.get('from') != 'signup':
-            # consume any previously stored messages (marks them used)
             list(get_messages(request))
 
     if request.method == 'POST':
@@ -85,29 +67,22 @@ def login(request):
             messages.error(request, 'Please provide both Staff ID and Password')
             return render(request, 'login.html')
 
-        # Authenticate user using staff_id as username
+        # Authenticate user using staff_id
         user = authenticate(request, username=staff_id, password=password)
         logger.debug("Authentication result: %s", user)
 
         if user is not None:
-            # Login the user (creates session)
+            # Login the user and creates session
             auth_login(request, user)
-
-            # rotate session key to mitigate session fixation
-            try:
-                request.session.cycle_key()
-            except Exception:
-                # older Django versions / rare backends might not support cycle_key
-                logger.exception("session.cycle_key() failed; continuing without it")
-
-            # Generate a unique token for additional security (optional)
+            
+            # Generates a unique token 
             token = secrets.token_urlsafe(32)
 
-            # Store token in session
+            # Stores token in session
             request.session['auth_token'] = token
             request.session['staff_id'] = staff_id
 
-            # Set session expiry (1 hour)
+            # Session expiry time: total number of seconds
             request.session.set_expiry(3600)
 
             request.session.modified = True
@@ -119,7 +94,6 @@ def login(request):
             messages.error(request, 'Invalid Staff ID or Password')
             return render(request, 'login.html')
 
-    # GET fallthrough renders the login form
     return render(request, "login.html")
 
 
