@@ -160,6 +160,9 @@
         <a href="{% url 'dashboard7' %}" {% if request.resolver_match.url_name == 'dashboard7' %}class="active"{% endif %}>Dashboard 7</a>
         <a href="{% url 'dashboard8' %}" {% if request.resolver_match.url_name == 'dashboard8' %}class="active"{% endif %}>Dashboard 8</a>
         <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="active"{% endif %}>Profile</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'accounts_list' %}" {% if request.resolver_match.url_name == 'accounts_list' %}class="active"{% endif %}>Account Manager</a>
+        {% endif %}
       </div>
         <button href="/logout/"  onclick="return confirmLogout(event)" style="text-decoration: none; margin-top: auto;">← Logout</button>
 
