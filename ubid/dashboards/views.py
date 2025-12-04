@@ -52,16 +52,8 @@ def authView(request):
 
 @csrf_protect
 def login(request):
-    """
-    Login view with token generation and session management.
-    Behavior: On GET, we clear stale messages unless the request has ?from=signup
-    so that signup -> redirect(login) can still display the fresh success message once.
-    """
-    # When arriving via GET from other pages, clear leftover messages so stale ones
-    # don't appear. Preserve messages when redirecting from signup (from=signup).
     if request.method == 'GET':
         if request.GET.get('from') != 'signup':
-            # consume any previously stored messages (marks them used)
             list(get_messages(request))
 
     if request.method == 'POST':
@@ -75,7 +67,7 @@ def login(request):
             messages.error(request, 'Please provide both Staff ID and Password')
             return render(request, 'login.html')
 
-        # Authenticate user using staff_id as username
+        # Authenticate user using staff_id
         user = authenticate(request, username=staff_id, password=password)
         logger.debug("Authentication result: %s", user)
 
@@ -83,14 +75,14 @@ def login(request):
             # Login the user and creates session
             auth_login(request, user)
             
-            # Generates a unique token for additional security
+            # Generates a unique token 
             token = secrets.token_urlsafe(32)
 
-            # Store token in session
+            # Stores token in session
             request.session['auth_token'] = token
             request.session['staff_id'] = staff_id
 
-            # Set session expiry (1 hour)
+            # Session expiry time: total number of seconds
             request.session.set_expiry(3600)
 
             request.session.modified = True
@@ -102,7 +94,6 @@ def login(request):
             messages.error(request, 'Invalid Staff ID or Password')
             return render(request, 'login.html')
 
-    # GET fallthrough renders the login form
     return render(request, "login.html")
 
 
