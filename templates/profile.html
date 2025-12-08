@@ -245,7 +245,7 @@
             <strong>Email:</strong> <span>{{ user.email|default:'u.email' }}</span>
           </div>
           <div class="user-info-item">
-            <strong>Role:</strong> <span>Input here</span>
+            <strong>Contact:</strong> <span>{{ user.contact|default:'u.contact' }}</span>
           </div>
         </div>
       </div>
@@ -254,57 +254,61 @@
     <div class="profile_private">
       <h3>User details</h3>
 
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="field" for="first_name">First name:</label>
-          <input class="text_field" type="text" id="first_name" name="first_name">
-        </div>
+      <form method ="post">
+       {% csrf_token %}
 
-        <div class="form-group">
-          <label class="field" for="last_name">Last name:</label>
-          <input class="text_field" type="text" id="last_name" name="last_name">
-        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field" for="first_name">First name:</label>
+            <input class="text_field" type="text" id="first_name" name="first_name">
+          </div>
 
-        <div class="form-group">
-          <label class="field" for="email">Email:</label>
-          <input class="text_field" type="email" id="email" name="email">
-        </div>
+          <div class="form-group">
+            <label class="field" for="last_name">Last name:</label>
+            <input class="text_field" type="text" id="last_name" name="last_name">
+          </div>
 
-        <div class="form-group">
-          <label class="field" for="contact">Contact:</label>
-          <input class="text_field" type="tel" id="contact" name="contact">
-        </div>
+          <div class="form-group">
+            <label class="field" for="email">Email:</label>
+            <input class="text_field" type="email" id="email" name="email">
+          </div>
 
-        <div class="form-group">
-          <label class="field" for="department">Department:</label>
-          <input class="text_field" type="text" id="department" name="department">
-        </div>
+          <div class="form-group">
+            <label class="field" for="contact">Contact:</label>
+            <input class="text_field" type="tel" id="contact" name="contact">
+          </div>
 
-        <div class="form-group">
-          <label class="field" for="position">Position:</label>
-          <input class="text_field" type="text" id="position" name="position">
-        </div>
+          <div class="form-group">
+            <label class="field" for="department">Password:</label>
+            <input class="text_field" type="password" id="department" name="department">
+          </div>
 
-        <div class="form-group">
-          <label class="field" for="employee_id">Employee ID:</label>
-          <input class="text_field" type="text" id="employee_id" name="employee_id">
-        </div>
+          <div class="form-group">
+            <label class="field" for="position">Confirm Password:</label>
+            <input class="text_field" type="password" id="position" name="position">
+          </div>
 
-        <div class="form-group">
-          <label class="field" for="join_date">Join Date:</label>
-          <input class="text_field" type="date" id="join_date" name="join_date">
-        </div>
+          <!--<div class="form-group">
+            <label class="field" for="employee_id">Employee ID:</label>
+            <input class="text_field" type="text" id="employee_id" name="employee_id">
+          </div>-->
 
-        <div class="form-group full-width">
-          <label class="field" for="address">Address:</label>
-          <input class="text_field" type="text" id="address" name="address">
-        </div>
+          <div class="form-group">
+            <label class="field" for="join_date">Join Date:</label>
+            <input class="text_field" type="date" id="join_date" name="join_date" disabled>
+          </div>
 
-        <div class="button-group">
-          <button class="btn btn-primary">Save Changes</button>
-          <button class="btn btn-secondary">Cancel</button>
+          <div class="form-group full-width">
+            <label class="field" for="address">Address:</label>
+            <input class="text_field" type="text" id="address" name="address">
+          </div>
+
+          <div class="button-group">
+            <button class="btn btn-primary">Save Changes</button>
+            <button class="btn btn-secondary">Cancel</button>
+          </div>
         </div>
-      </div>
+      </form>
     </div>
   </div>
 {% endblock %}
