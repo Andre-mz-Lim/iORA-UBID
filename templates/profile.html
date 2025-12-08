@@ -239,13 +239,13 @@
         
         <div class="user-info">
           <div class="user-info-item">
-            <strong>Name:</strong> <span>{{ user.first_name|default:'u.user' }}</span>
+            <strong>Name:</strong> <span>{{ user.first_name|default:'u.user' }} {{ user.last_name|default:'u.user' }}</span>
           </div>
           <div class="user-info-item">
-            <strong>Email:</strong> <span>{{ user.email|default:'u.email' }}</span>
+            <strong>Email:</strong> <span>{{ user.email|default:'Not set' }}</span>
           </div>
           <div class="user-info-item">
-            <strong>Contact:</strong> <span>{{ user.contact|default:'u.contact' }}</span>
+            <strong>Contact:</strong> <span>{{ user.profile.contact|default:'Not set' }}</span>
           </div>
         </div>
       </div>
@@ -254,38 +254,55 @@
     <div class="profile_private">
       <h3>User details</h3>
 
+      {% if messages %}
+        <div style="margin-bottom: 15px;">
+          {% for message in messages %}
+            <div style="padding: 12px; border-radius: 4px; margin-bottom: 10px;
+                        {% if message.tags == 'error' %}
+                          background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                        {% elif message.tags == 'success' %}
+                          background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                        {% else %}
+                          background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb;
+                        {% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
       <form method ="post">
        {% csrf_token %}
 
         <div class="form-grid">
           <div class="form-group">
             <label class="field" for="first_name">First name:</label>
-            <input class="text_field" type="text" id="first_name" name="first_name">
+            <input class="text_field" type="text" id="first_name" name="first_name" value="{{ user.first_name }}">
           </div>
 
           <div class="form-group">
             <label class="field" for="last_name">Last name:</label>
-            <input class="text_field" type="text" id="last_name" name="last_name">
+            <input class="text_field" type="text" id="last_name" name="last_name" value="{{ user.last_name }}">
           </div>
 
           <div class="form-group">
             <label class="field" for="email">Email:</label>
-            <input class="text_field" type="email" id="email" name="email">
+            <input class="text_field" type="email" id="email" name="email" value="{{ user.email }}">
           </div>
 
           <div class="form-group">
             <label class="field" for="contact">Contact:</label>
-            <input class="text_field" type="tel" id="contact" name="contact">
+            <input class="text_field" type="tel" id="contact" name="contact"value="{{ user.contact }}">
           </div>
 
           <div class="form-group">
-            <label class="field" for="department">Password:</label>
-            <input class="text_field" type="password" id="department" name="department">
+            <label class="field" for="password">Password:</label>
+            <input class="text_field" type="password" id="password" name="password" placeholder="Leave blank to keep current">
           </div>
 
           <div class="form-group">
-            <label class="field" for="position">Confirm Password:</label>
-            <input class="text_field" type="password" id="position" name="position">
+            <label class="field" for="confirm_password">Confirm Password:</label>
+            <input class="text_field" type="password" id="confirm_password" name="confirm_password">
           </div>
 
           <!--<div class="form-group">
@@ -295,7 +312,7 @@
 
           <div class="form-group">
             <label class="field" for="join_date">Join Date:</label>
-            <input class="text_field" type="date" id="join_date" name="join_date" disabled>
+            <input class="text_field" type="date" id="join_date" name="join_date" value="{{ user.date_joined|date:'Y-m-d' }}"disabled>
           </div>
 
           <div class="form-group full-width">
