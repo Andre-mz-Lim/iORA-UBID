@@ -5,31 +5,88 @@
 {% block content %}
   <div class="page-label"><p>Edit Account: {{ user_obj.username }}</p></div>
 
-  <form method="post" style="max-width:720px; background:white; padding:20px; border-radius:8px;">
+  <form method="post" class="form-container">
     {% csrf_token %}
-    <div style="display:flex; gap:12px; margin-bottom:8px;">
-      <label style="flex:1">First name:<br/><input type="text" name="first_name" value="{{ user_obj.first_name }}" /></label>
-      <label style="flex:1">Last name:<br/><input type="text" name="last_name" value="{{ user_obj.last_name }}" /></label>
+    
+    <h3 class="form-section-title">Account Information</h3>
+    
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">First name</label>
+        <input 
+          type="text" 
+          name="first_name" 
+          value="{{ user_obj.first_name }}" 
+          class="form-input"
+          required
+        />
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Last name</label>
+        <input 
+          type="text" 
+          name="last_name" 
+          value="{{ user_obj.last_name }}" 
+          class="form-input"
+          required
+        />
+      </div>
     </div>
 
-    <div style="margin-bottom:8px;">
-      <label style="width:100%">Email:<br/><input type="email" name="email" value="{{ user_obj.email }}" style="width:100%"/></label>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input 
+        type="email" 
+        name="email" 
+        value="{{ user_obj.email }}" 
+        class="form-input"
+        required
+      />
     </div>
 
-    <div style="margin-bottom:8px;">
-      <label><input type="checkbox" name="is_active" {% if user_obj.is_active %}checked{% endif %}/> Active</label>
+    <div class="form-group">
+      <label class="form-checkbox-label">
+        <input 
+          type="checkbox" 
+          name="is_active" 
+          {% if user_obj.is_active %}checked{% endif %}
+          class="form-checkbox"
+        /> 
+        Active account
+      </label>
     </div>
 
-    <hr/>
-    <p>Change password (leave blank to keep current):</p>
-    <div style="display:flex; gap:12px; margin-bottom:12px;">
-      <label style="flex:1">New password:<br/><input type="password" name="password" /></label>
-      <label style="flex:1">Confirm password:<br/><input type="password" name="password_confirm" /></label>
+    <hr class="form-divider"/>
+
+    <h3 class="form-section-title">Change Password</h3>
+    <p class="form-hint">Leave blank to keep current password</p>
+    
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">New password</label>
+        <input 
+          type="password" 
+          name="password" 
+          class="form-input"
+          placeholder="Enter new password"
+        />
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Confirm password</label>
+        <input 
+          type="password" 
+          name="password_confirm" 
+          class="form-input"
+          placeholder="Confirm new password"
+        />
+      </div>
     </div>
 
-    <div style="display:flex; gap:12px;">
-      <button type="submit" style="padding:8px 16px;">Save</button>
-      <a href="{% url 'accounts_list' %}" style="align-self:center;">Cancel</a>
+    <div class="button-group">
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <a href="{% url 'accounts_list' %}" class="btn btn-secondary" style="text-decoration: none; display: inline-block; text-align: center;">Cancel</a>
     </div>
   </form>
 {% endblock %}
