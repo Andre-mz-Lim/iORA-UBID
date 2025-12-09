@@ -33,7 +33,7 @@ def token_required(view_func):
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            messages.error(request, 'Please login to access this page')
+            #messages.error(request, 'Please login to access this page')
             return redirect('login')
 
         if 'auth_token' not in request.session:
@@ -292,11 +292,25 @@ def profile(request):
 @token_required
 def list_accounts(request):
     """List all user accounts with links to edit/delete."""
-    if request.method == 'GET':
+
+    if 'search' not in request.GET:
         clear_messages(request)
-        
-    users = User.objects.order_by('username').all()
-    return render(request, 'accounts_list.html', {'users': users})
+    
+    # Get the search query from the URL parameter
+    search_query = request.GET.get('search', '').strip()
+    
+    # Filter users based on search query
+    if search_query:
+        users = User.objects.filter(
+            username__icontains=search_query
+        ).order_by('username')
+    else:
+        users = User.objects.order_by('username').all()
+    
+    return render(request, 'accounts_list.html', {
+        'users': users,
+        'search_query': search_query
+    })
 
 
 @token_required
