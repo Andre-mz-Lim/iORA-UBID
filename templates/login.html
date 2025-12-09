@@ -113,7 +113,20 @@
       <form method="POST">
         {% csrf_token %} {{form}}
         <h1>Login</h1>
-
+        {% if messages %}
+          <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+            {% for message in messages %}
+              <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                          {% if message.tags == 'error' %}
+                            background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                          {% elif message.tags == 'success' %}
+                            background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                          {% endif %}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
         <div class="form-group">
           <label class="field" for="staff_id">Staff ID:</label>
           <input

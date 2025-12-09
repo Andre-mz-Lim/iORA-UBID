@@ -18,6 +18,14 @@ logger = logging.getLogger(__name__)
 MAX_RECENT = 5
 
 
+# ==================== Helper Functions ====================
+
+def clear_messages(request):
+    """Clear all messages from the request."""
+    storage = messages.get_messages(request)
+    storage.used = True
+
+
 # ==================== decorator ====================
 
 def token_required(view_func):
@@ -54,7 +62,7 @@ def authView(request):
 def login(request):
     if request.method == 'GET':
         if request.GET.get('from') != 'signup':
-            list(get_messages(request))
+            clear_messages(request)
 
     if request.method == 'POST':
         staff_id = request.POST.get('staff_id')
@@ -88,7 +96,7 @@ def login(request):
             request.session.modified = True
 
             logger.info("Login successful for %s", staff_id)
-            messages.success(request, 'Login successful!')
+            #messages.success(request, 'Login successful!')
             return redirect('main_page')
         else:
             messages.error(request, 'Invalid Staff ID or Password')
@@ -106,6 +114,9 @@ def logout(request):
 
 @csrf_protect
 def create_account(request):
+    if request.method == 'GET':
+        clear_messages(request)
+        
     if request.method == 'POST':
         staff_id = request.POST.get('staff_id', '').strip()
         password = request.POST.get('pw', '')
@@ -161,6 +172,10 @@ def _add_recent_dashboard(request, name, url_name):
 
 @token_required
 def main_page(request):
+    # Clear messages on GET request
+    if request.method == 'GET':
+        clear_messages(request)
+        
     context = {
         'staff_id': request.session.get('staff_id'),
         'user': request.user,
@@ -171,57 +186,104 @@ def main_page(request):
 
 @token_required
 def erp_dashboard(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "ERP Dashboards", "erp")
     return render(request, 'erp.html')
 
 
 @token_required
 def crm_dashboard(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "CRM Dashboards", "crm")
     return render(request, 'crm.html')
 
 
 @token_required
 def dashboard3(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 3", "dashboard3")
     return render(request, 'dashboard3.html')
 
 
 @token_required
 def dashboard4(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 4", "dashboard4")
     return render(request, 'dashboard4.html')
 
 
 @token_required
 def dashboard5(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 5", "dashboard5")
     return render(request, 'dashboard5.html')
 
 
 @token_required
 def dashboard6(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 6", "dashboard6")
     return render(request, 'dashboard6.html')
 
 
 @token_required
 def dashboard7(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 7", "dashboard7")
     return render(request, 'dashboard7.html')
 
 
 @token_required
 def dashboard8(request):
+    clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 8", "dashboard8")
     return render(request, 'dashboard8.html')
 
 
 @token_required
+@csrf_protect
 def profile(request):
+    """Display and update user profile."""
+    user = request.user
+
+    if request.method == 'GET':
+        clear_messages(request)
+
+    if request.method == 'POST':
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        email = request.POST.get('email', '').strip()
+        contact = request.POST.get('contact', '').strip()
+        password = request.POST.get('password', '')
+        password_confirm = request.POST.get('confirm_password', '')
+        address = request.POST.get('address', '').strip()
+
+
+        user.first_name = first_name
+        user.last_name = last_name
+        user.email = email
+
+        
+        if password or password_confirm:
+            if password != password_confirm:
+                messages.error(request, 'Passwords do not match.')
+                context = {
+                    'staff_id': request.session.get('staff_id'),
+                    'user': user
+                }
+                return render(request, 'profile.html', context)
+            user.set_password(password)
+            # Re-authenticate after password change
+            auth_login(request, user)
+
+        user.save()
+        messages.success(request, 'Profile updated successfully!')
+        return redirect('profile')
+
+    # GET request - just display the page
     context = {
         'staff_id': request.session.get('staff_id'),
-        'user': request.user
+        'user': user
     }
     return render(request, 'profile.html', context)
 
@@ -230,6 +292,9 @@ def profile(request):
 @token_required
 def list_accounts(request):
     """List all user accounts with links to edit/delete."""
+    if request.method == 'GET':
+        clear_messages(request)
+        
     users = User.objects.order_by('username').all()
     return render(request, 'accounts_list.html', {'users': users})
 
@@ -239,6 +304,9 @@ def list_accounts(request):
 def edit_account(request, user_id):
     """Edit user details; password change is optional."""
     user_obj = get_object_or_404(User, pk=user_id)
+
+    if request.method == 'GET':
+        clear_messages(request)
 
     if request.method == 'POST':
         first_name = request.POST.get('first_name', '').strip()
@@ -273,6 +341,9 @@ def edit_account(request, user_id):
 def delete_account(request, user_id):
     """Show confirmation and delete the user on POST."""
     user_obj = get_object_or_404(User, pk=user_id)
+
+    if request.method == 'GET':
+        clear_messages(request)
 
     if request.method == 'POST':
         username = user_obj.username
