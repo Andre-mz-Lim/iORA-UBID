@@ -8,28 +8,42 @@
   </head>
   <div class="page-label"><p>Accounts</p></div>
 
-  <div style="margin-bottom:12px; display: flex; flex-direction: row; align-items: center;">
+  <div class="query">
     
     <form action="{% url 'accounts_list' %}" method="get" style="display:inline-block; margin-right:12px;">
       <div class="search">
-
-      <span class="material-symbols-outlined">search</span>
-      <input class="search-input" type="search" id="search" name="search" placeholder="Username" value="{{ search_query|default:'' }}">
-      <!--<button type="submit">Search</button>-->
-
-
-      {% if search_query %}
-        <a href="{% url 'accounts_list' %}" style="display:inline-block;padding:8px 14px;background:#6b7280;color:white;border-radius:6px;text-decoration:none;margin-left:8px;">Clear</a>
-      {% endif %}
-
+        <span class="material-symbols-outlined">search</span>
+        <input class="search-input" type="search" id="search" name="search" placeholder="Username" value="{{ search_query|default:'' }}">
+        
+        {% if search_query %}
+          <a href="{% url 'accounts_list' %}" style="display:inline-block;padding:8px 14px;background:#6b7280;color:white;border-radius:6px;text-decoration:none;margin-left:8px;">Clear</a>
+        {% endif %}
       </div>
     </form>
-    
 
-    <a href="{% url 'create_account' %}" style="display:inline-block;padding:8px 14px;background:#2563eb;color:white;border-radius:6px;text-decoration:none;">
-      + Create new account
+    <form action="{% url 'accounts_list' %}" method="get">
+      {% if search_query %}
+        <input type="hidden" name="search" value="{{ search_query }}">
+      {% endif %}
+
+      <div class="sorting">
+        <label>Sort by:</label>
+        <select class="query-dropdown" name="sorting" onchange="this.form.submit()">
+          <option value="first_name" {% if sort_query == 'first_name' %}selected{% endif %}>Name</option>
+          <option value="date_joined" {% if sort_query == 'date_joined' %}selected{% endif %}>Joined date</option>
+        </select>
+      </div>
+    </form>
+
+    <a href="?search={{ search_query }}&sorting={{ sort_query }}&order={% if sort_order == 'asc' %}desc{% else %}asc{% endif %}" 
+       style="display:inline-block;padding:8px 12px;background:#6b7280;color:white;border-radius:6px;text-decoration:none;margin-left:8px;">
+      {% if sort_order == 'desc' %}↑ Asc{% else %}↓ Desc{% endif %}
     </a>
-  </div>
+
+    <button class="query-button" onclick="window.location.href='{% url 'create_account' %}'">
+      + Create new account
+    </button>
+  </div>  <!-- This closing tag was missing -->
 
   <div style="background:white; padding:16px; border-radius:8px; max-width:100%; overflow:auto;">
     <table style="width:100%; border-collapse:collapse;">

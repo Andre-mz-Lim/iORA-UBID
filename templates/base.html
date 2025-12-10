@@ -278,6 +278,32 @@
       color: #6b7280;
       font-size: 13px;
     }
+
+    .query{
+      margin-bottom:12px; 
+      display: flex;
+      flex-direction: row;
+      align-items: center;  /* Changed from 'auto' */
+      gap: 12px;  /* Added gap for spacing */
+    }
+
+    .query-dropdown{
+      border: 1px solid #d1d5db;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: white;
+    }
+
+    .query-button{
+      display:inline-block;
+      padding:8px 12px;
+      background:#2563eb;
+      border: none;
+      color:white;
+      border-radius:6px;
+      text-decoration:none;
+      margin-left: auto; 
+    }
   </style>
   
   {% block extra_styles %}{% endblock %}
