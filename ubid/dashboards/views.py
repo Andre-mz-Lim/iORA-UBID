@@ -298,19 +298,35 @@ def list_accounts(request):
     
     # Get the search query from the URL parameter
     search_query = request.GET.get('search', '').strip()
+    sort_query = request.GET.get('sorting', '').strip()
+    sort_order = request.GET.get('order', 'asc').strip()
     
-    # Filter users based on search query
+    # Start with all users
+    users = User.objects.all()
+    
+    # Apply search filter if present
     if search_query:
-        users = User.objects.filter(
-            username__icontains=search_query
-        ).order_by('username')
+        users = users.filter(username__icontains=search_query)
+    
+    # Apply sorting
+    if sort_query:
+        if sort_order =='desc':
+            order_prefix = '-'
+        else :
+            order_prefix = ''
+        users = users.order_by(f'{order_prefix}{sort_query}')
     else:
-        users = User.objects.order_by('username').all()
+        users = users.order_by('username')
+
     
     return render(request, 'accounts_list.html', {
         'users': users,
-        'search_query': search_query
+        'search_query': search_query,  # Added missing comma
+        'sort_query': sort_query,
+        'sort_order': sort_order
     })
+
+
 
 
 @token_required
