@@ -53,6 +53,7 @@
           <th style="padding:8px">First name</th>
           <th style="padding:8px">Last name</th>
           <th style="padding:8px">Email</th>
+          <th style="padding:8px">Role</th>
           <th style="padding:8px">Active</th>
           <th style="padding:8px">Actions</th>
         </tr>
@@ -64,6 +65,7 @@
           <td style="padding:8px">{{ u.first_name }}</td>
           <td style="padding:8px">{{ u.last_name }}</td>
           <td style="padding:8px">{{ u.email }}</td>
+          <td style="padding:8px">{{ u.role }}</td>
           <td style="padding:8px">{{ u.is_active }}</td>
           <td style="padding:8px">
             <a href="{% url 'edit_account' u.id %}" style="margin-right:8px; padding-right: 30px;">Edit</a>

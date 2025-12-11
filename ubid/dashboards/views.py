@@ -1,18 +1,14 @@
-# views.py
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_protect
-from django.urls import reverse
+from django.urls import reverse, NoReverseMatch
 from functools import wraps
 import secrets
 from django.db import IntegrityError, transaction
-from django.contrib.messages import get_messages
 import logging
-from django.urls import NoReverseMatch
 
 logger = logging.getLogger(__name__)
 MAX_RECENT = 5
@@ -28,20 +24,37 @@ def clear_messages(request):
 
 # ==================== decorator ====================
 
-def token_required(view_func):
-    """Custom decorator to check both login and token"""
-    @wraps(view_func)
-    def wrapper(request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            #messages.error(request, 'Please login to access this page')
-            return redirect('login')
+def token_required(required_role=None):
+    """
+    Custom decorator to check:
+    - user is authenticated
+    - session has auth_token
+    - optional role match on request.user.role
+    """
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            # Not logged in
+            if not request.user.is_authenticated:
+                return redirect('login')
 
-        if 'auth_token' not in request.session:
-            messages.error(request, 'Session expired. Please login again')
-            return redirect('login')
+            # Missing / expired token
+            if 'auth_token' not in request.session:
+                messages.error(request, 'Session expired. Please login again')
+                return redirect('login')
 
-        return view_func(request, *args, **kwargs)
-    return wrapper
+            # Optional role check
+            if required_role is not None:
+                user_role = getattr(request.user, "role", None)
+                if user_role != required_role:
+                    messages.error(request, 'You do not have permission to access this page')
+                    return redirect('main_page')
+
+            # Call original view and return its response
+            return view_func(request, *args, **kwargs)
+
+        return wrapper
+    return decorator
 
 
 # ==================== authentication ====================
@@ -80,23 +93,21 @@ def login(request):
         logger.debug("Authentication result: %s", user)
 
         if user is not None:
-            # Login the user and creates session
+            # Login the user and create session
             auth_login(request, user)
-            
-            # Generates a unique token 
+
+            # Generate a unique token
             token = secrets.token_urlsafe(32)
 
-            # Stores token in session
+            # Store token in session
             request.session['auth_token'] = token
             request.session['staff_id'] = staff_id
 
-            # Session expiry time: total number of seconds
+            # Session expiry time: 1 hour
             request.session.set_expiry(3600)
-
             request.session.modified = True
 
             logger.info("Login successful for %s", staff_id)
-            #messages.success(request, 'Login successful!')
             return redirect('main_page')
         else:
             messages.error(request, 'Invalid Staff ID or Password')
@@ -116,7 +127,7 @@ def logout(request):
 def create_account(request):
     if request.method == 'GET':
         clear_messages(request)
-        
+
     if request.method == 'POST':
         staff_id = request.POST.get('staff_id', '').strip()
         password = request.POST.get('pw', '')
@@ -141,9 +152,8 @@ def create_account(request):
                 # Create the user
                 User.objects.create_user(username=staff_id, password=password)
 
-            # Success: show message once on the login page
             messages.success(request, 'Account created successfully! You can now log in.')
-            return redirect(reverse('login'))  # Redirect to the login page
+            return redirect(reverse('login'))
 
         except IntegrityError:
             logger.exception("IntegrityError while creating user %s", staff_id)
@@ -170,12 +180,11 @@ def _add_recent_dashboard(request, name, url_name):
 
 # ==================== Protected Views ====================
 
-@token_required
+@token_required()
 def main_page(request):
-    # Clear messages on GET request
     if request.method == 'GET':
         clear_messages(request)
-        
+
     context = {
         'staff_id': request.session.get('staff_id'),
         'user': request.user,
@@ -184,63 +193,63 @@ def main_page(request):
     return render(request, "main_page.html", context)
 
 
-@token_required
+@token_required()
 def erp_dashboard(request):
     clear_messages(request)
     _add_recent_dashboard(request, "ERP Dashboards", "erp")
     return render(request, 'erp.html')
 
 
-@token_required
+@token_required()
 def crm_dashboard(request):
     clear_messages(request)
     _add_recent_dashboard(request, "CRM Dashboards", "crm")
     return render(request, 'crm.html')
 
 
-@token_required
+@token_required()
 def dashboard3(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 3", "dashboard3")
     return render(request, 'dashboard3.html')
 
 
-@token_required
+@token_required()
 def dashboard4(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 4", "dashboard4")
     return render(request, 'dashboard4.html')
 
 
-@token_required
+@token_required()
 def dashboard5(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 5", "dashboard5")
     return render(request, 'dashboard5.html')
 
 
-@token_required
+@token_required()
 def dashboard6(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 6", "dashboard6")
     return render(request, 'dashboard6.html')
 
 
-@token_required
+@token_required()
 def dashboard7(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 7", "dashboard7")
     return render(request, 'dashboard7.html')
 
 
-@token_required
+@token_required()
 def dashboard8(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 8", "dashboard8")
     return render(request, 'dashboard8.html')
 
 
-@token_required
+@token_required()
 @csrf_protect
 def profile(request):
     """Display and update user profile."""
@@ -258,12 +267,11 @@ def profile(request):
         password_confirm = request.POST.get('confirm_password', '')
         address = request.POST.get('address', '').strip()
 
-
         user.first_name = first_name
         user.last_name = last_name
         user.email = email
+        # contact, address would go on a profile model, not User, if you add one
 
-        
         if password or password_confirm:
             if password != password_confirm:
                 messages.error(request, 'Passwords do not match.')
@@ -273,14 +281,12 @@ def profile(request):
                 }
                 return render(request, 'profile.html', context)
             user.set_password(password)
-            # Re-authenticate after password change
             auth_login(request, user)
 
         user.save()
         messages.success(request, 'Profile updated successfully!')
         return redirect('profile')
 
-    # GET request - just display the page
     context = {
         'staff_id': request.session.get('staff_id'),
         'user': user
@@ -289,47 +295,40 @@ def profile(request):
 
 
 # ==================== Account Management Views ====================
-@token_required
+
+@token_required(required_role='admin')
 def list_accounts(request):
     """List all user accounts with links to edit/delete."""
 
     if 'search' not in request.GET:
         clear_messages(request)
-    
-    # Get the search query from the URL parameter
+
     search_query = request.GET.get('search', '').strip()
     sort_query = request.GET.get('sorting', '').strip()
     sort_order = request.GET.get('order', 'asc').strip()
-    
-    # Start with all users
+    role = request.GET.get('role', '').strip()
+
     users = User.objects.all()
-    
-    # Apply search filter if present
+
     if search_query:
         users = users.filter(username__icontains=search_query)
-    
-    # Apply sorting
+
     if sort_query:
-        if sort_order =='desc':
-            order_prefix = '-'
-        else :
-            order_prefix = ''
+        order_prefix = '-' if sort_order == 'desc' else ''
         users = users.order_by(f'{order_prefix}{sort_query}')
     else:
         users = users.order_by('username')
 
-    
     return render(request, 'accounts_list.html', {
         'users': users,
-        'search_query': search_query,  # Added missing comma
+        'search_query': search_query,
         'sort_query': sort_query,
-        'sort_order': sort_order
+        'sort_order': sort_order,
+        'role': role,
     })
 
 
-
-
-@token_required
+@token_required(required_role='admin')
 @csrf_protect
 def edit_account(request, user_id):
     """Edit user details; password change is optional."""
@@ -342,17 +341,18 @@ def edit_account(request, user_id):
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
         email = request.POST.get('email', '').strip()
+        role = request.POST.get('role', '').strip()
         password = request.POST.get('password', '')
         password_confirm = request.POST.get('password_confirm', '')
         is_active = True if request.POST.get('is_active') == 'on' else False
 
-        # Update basic fields
         user_obj.first_name = first_name
         user_obj.last_name = last_name
         user_obj.email = email
+        # assumes you have added a `role` field on User
+        setattr(user_obj, 'role', role)
         user_obj.is_active = is_active
 
-        # Update password if provided
         if password or password_confirm:
             if password != password_confirm:
                 messages.error(request, 'Passwords do not match.')
@@ -366,7 +366,7 @@ def edit_account(request, user_id):
     return render(request, 'edit_account.html', {'user_obj': user_obj})
 
 
-@token_required
+@token_required(required_role='admin')
 @csrf_protect
 def delete_account(request, user_id):
     """Show confirmation and delete the user on POST."""

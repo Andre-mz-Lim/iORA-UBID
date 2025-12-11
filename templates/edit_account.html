@@ -46,6 +46,14 @@
     </div>
 
     <div class="form-group">
+      <label class="form-label">Role</label>
+      <select name="role" class="form-select" required>
+        <option value="admin" {% if user_obj.role == 'admin' %}selected{% endif %}>Admin</option>
+        <option value="manager" {% if user_obj.role == 'manager' %}selected{% endif %}>Manager</option>
+        <option value="user" {% if user_obj.role == 'user' %}selected{% endif %}>User</option>
+      </select>
+
+    <div class="form-group">
       <label class="form-checkbox-label">
         <input 
           type="checkbox" 
