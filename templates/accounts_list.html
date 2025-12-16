@@ -40,7 +40,7 @@
       {% if sort_order == 'desc' %}↑ Asc{% else %}↓ Desc{% endif %}
     </a>
 
-    <button class="query-button" onclick="window.location.href='{% url 'create_account' %}'">
+    <button class="query-button" onclick="addNewAccountRow(); return false;">
       + Create new account
     </button>
   </div>  <!-- This closing tag was missing -->
@@ -82,5 +82,43 @@
       </tbody>
     </table>
   </div>
+
+  <script>
+    function newAccountRow(){
+      if(document.querySelector('.editable-row')){
+        alert('Save or cancel current account creation before creating another account');
+      }
+    }
+
+    const tbody = document.getElementById('accountsTableBody');
+
+    //creation of new account row.
+    const newRow = document.createElement('tr');
+    newRow.className = 'editable-row';
+
+    new row.innerHTML=  `
+        <td style="padding:8px"><input type="text" name="username" placeholder="Username" required></td>
+        <td style="padding:8px"><input type="text" name="first_name" placeholder="First name"></td>
+        <td style="padding:8px"><input type="text" name="last_name" placeholder="Last name"></td>
+        <td style="padding:8px"><input type="email" name="email" placeholder="Email"></td>
+        <td style="padding:8px">
+          <select name="role">
+            <option value="">None</option>
+            <option value="admin">Admin</option>
+            <option value="user">User</option>
+          </select>
+        </td>
+        <td style="padding:8px">
+          <select name="is_active">
+            <option value="true">True</option>
+            <option value="false">False</option>
+          </select>
+        </td>
+        <td style="padding:8px" class="action-buttons">
+          <button class="save-btn" onclick="saveNewAccount(this)">Save</button>
+          <button class="cancel-btn" onclick="cancelNewAccount(this)">Cancel</button>
+        </td>
+      `;
+  </script>
 
 {% endblock %}
