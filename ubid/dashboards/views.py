@@ -143,21 +143,24 @@ def create_account(request):
             messages.error(request, 'Passwords do not match. Please try again.')
             return render(request, 'create_account.html')
 
-        # Check if the Staff ID already exists
-        if User.objects.filter(username=staff_id).exists():
-            messages.error(request, 'Staff ID already exists. Please choose another.')
+        # Check if the Staff ID already exists - with debugging
+        existing_user = User.objects.filter(username=staff_id).first()
+        if existing_user:
+            logger.error(f"User already exists: ID={existing_user.id}, username={existing_user.username}")
+            messages.error(request, f'Staff ID {staff_id} already exists. Please choose another.')
             return render(request, 'create_account.html')
 
         try:
             with transaction.atomic():
                 # Create the user
-                User.objects.create_user(username=staff_id, password=password)
+                new_user = User.objects.create_user(username=staff_id, password=password)
+                logger.info(f"Successfully created user: ID={new_user.id}, username={new_user.username}")
 
             messages.success(request, 'Account created successfully! You can now log in.')
             return redirect(reverse('login'))
 
-        except IntegrityError:
-            logger.exception("IntegrityError while creating user %s", staff_id)
+        except IntegrityError as e:
+            logger.exception(f"IntegrityError while creating user {staff_id}: {str(e)}")
             messages.error(request, 'An account with that Staff ID already exists.')
             return render(request, 'create_account.html')
 
