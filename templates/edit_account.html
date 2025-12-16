@@ -5,29 +5,93 @@
 {% block content %}
   <div class="page-label"><p>Edit Account: {{ user_obj.username }}</p></div>
 
+  <style>
+    .pw-help {
+      width: 100%;
+      margin: 10px 0 0 0;
+      text-align: left;
+      font-size: 0.88rem;
+      color: #444;
+    }
+
+    .pw-rules {
+      margin: 8px 0 10px 0;
+      padding-left: 18px;
+    }
+
+    .pw-rules li {
+      margin: 4px 0;
+    }
+
+    .pw-rules li.ok { color: #15803d; }
+    .pw-rules li.bad { color: #b91c1c; }
+
+    .pw-meter {
+      height: 10px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .pw-meter > div {
+      height: 100%;
+      width: 0%;
+      transition: width 0.2s ease;
+      background: #ef4444;
+    }
+
+    .pw-label {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .pw-label span {
+      font-weight: 700;
+    }
+
+    .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+      background: white;
+    }
+
+    .form-select:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+  </style>
+
   <form method="post" class="form-container">
     {% csrf_token %}
-    
+
     <h3 class="form-section-title">Account Information</h3>
-    
+
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">First name</label>
-        <input 
-          type="text" 
-          name="first_name" 
-          value="{{ user_obj.first_name }}" 
+        <input
+          type="text"
+          name="first_name"
+          value="{{ user_obj.first_name }}"
           class="form-input"
           required
         />
       </div>
-      
+
       <div class="form-group">
         <label class="form-label">Last name</label>
-        <input 
-          type="text" 
-          name="last_name" 
-          value="{{ user_obj.last_name }}" 
+        <input
+          type="text"
+          name="last_name"
+          value="{{ user_obj.last_name }}"
           class="form-input"
           required
         />
@@ -36,10 +100,10 @@
 
     <div class="form-group">
       <label class="form-label">Email</label>
-      <input 
-        type="email" 
-        name="email" 
-        value="{{ user_obj.email }}" 
+      <input
+        type="email"
+        name="email"
+        value="{{ user_obj.email }}"
         class="form-input"
         required
       />
@@ -52,15 +116,16 @@
         <option value="manager" {% if user_obj.role == 'manager' %}selected{% endif %}>Manager</option>
         <option value="user" {% if user_obj.role == 'user' %}selected{% endif %}>User</option>
       </select>
+    </div>
 
     <div class="form-group">
       <label class="form-checkbox-label">
-        <input 
-          type="checkbox" 
-          name="is_active" 
+        <input
+          type="checkbox"
+          name="is_active"
           {% if user_obj.is_active %}checked{% endif %}
           class="form-checkbox"
-        /> 
+        />
         Active account
       </label>
     </div>
@@ -69,27 +134,45 @@
 
     <h3 class="form-section-title">Change Password</h3>
     <p class="form-hint">Leave blank to keep current password</p>
-    
+
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">New password</label>
-        <input 
-          type="password" 
-          name="password" 
+        <input
+          type="password"
+          id="password"
+          name="password"
           class="form-input"
           placeholder="Enter new password"
         />
       </div>
-      
+
       <div class="form-group">
         <label class="form-label">Confirm password</label>
-        <input 
-          type="password" 
-          name="password_confirm" 
+        <input
+          type="password"
+          id="password_confirm"
+          name="password_confirm"
           class="form-input"
           placeholder="Confirm new password"
         />
       </div>
+    </div>
+
+    <div class="pw-help" id="pwHelp">
+      <div><strong>Password requirements</strong></div>
+      <ul class="pw-rules" id="pwRules">
+        <li class="bad" data-rule="len">8–16 characters</li>
+        <li class="bad" data-rule="upper">At least 1 uppercase letter</li>
+        <li class="bad" data-rule="lower">At least 1 lowercase letter</li>
+        <li class="bad" data-rule="digit">At least 1 number</li>
+        <li class="bad" data-rule="symbol">At least 1 symbol (e.g. !@#$%)</li>
+      </ul>
+
+      <div class="pw-meter" aria-hidden="true">
+        <div id="pwBar"></div>
+      </div>
+      <div class="pw-label" id="pwLabel">Strength: <span>—</span></div>
     </div>
 
     <div class="button-group">
@@ -97,4 +180,71 @@
       <a href="{% url 'accounts_list' %}" class="btn btn-secondary" style="text-decoration: none; display: inline-block; text-align: center;">Cancel</a>
     </div>
   </form>
+
+  <script>
+    (function () {
+      const pw = document.getElementById("password");
+      const pw2 = document.getElementById("password_confirm");
+
+      const rulesEl = document.getElementById("pwRules");
+      const bar = document.getElementById("pwBar");
+      const label = document.getElementById("pwLabel")?.querySelector("span");
+
+      if (!pw || !rulesEl || !bar || !label) return;
+
+      function setRule(ruleName, ok) {
+        const li = rulesEl.querySelector(`[data-rule="${ruleName}"]`);
+        if (!li) return;
+        li.classList.toggle("ok", ok);
+        li.classList.toggle("bad", !ok);
+      }
+
+      function scorePassword(value) {
+        const checks = {
+          len: value.length >= 8 && value.length <= 16,
+          upper: /[A-Z]/.test(value),
+          lower: /[a-z]/.test(value),
+          digit: /\d/.test(value),
+          symbol: /[^A-Za-z0-9]/.test(value),
+        };
+
+        Object.entries(checks).forEach(([k, v]) => setRule(k, v));
+        const score = Object.values(checks).filter(Boolean).length; // 0..5
+        return { score };
+      }
+
+      function paint(value) {
+        if (!value) {
+          bar.style.width = "0%";
+          bar.style.background = "#ef4444";
+          label.textContent = "—";
+          ["len","upper","lower","digit","symbol"].forEach(r => setRule(r, false));
+          return;
+        }
+
+        const { score } = scorePassword(value);
+        const pct = (score / 5) * 100;
+        bar.style.width = pct + "%";
+
+        if (score <= 1) {
+          bar.style.background = "#ef4444";
+          label.textContent = "Weak";
+        } else if (score <= 3) {
+          bar.style.background = "#f59e0b";
+          label.textContent = "Medium";
+        } else if (score === 4) {
+          bar.style.background = "#22c55e";
+          label.textContent = "Strong";
+        } else {
+          bar.style.background = "#16a34a";
+          label.textContent = "Very strong";
+        }
+      }
+
+      pw.addEventListener("input", (e) => paint(e.target.value));
+      if (pw2) pw2.addEventListener("input", () => paint(pw.value));
+
+      paint(pw.value || "");
+    })();
+  </script>
 {% endblock %}

@@ -9,6 +9,9 @@ from functools import wraps
 import secrets
 from django.db import IntegrityError, transaction
 import logging
+import re
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -23,6 +26,47 @@ def clear_messages(request):
     storage.used = True
 
 
+def validate_password_strength(password: str, user=None):
+    """
+    Enforce password policy:
+    - 12–16 chars
+    - at least 1 uppercase
+    - at least 1 lowercase
+    - at least 1 digit
+    - at least 1 symbol
+    Also runs Django's configured AUTH_PASSWORD_VALIDATORS.
+    Returns: (is_valid: bool, errors: list[str])
+    """
+    errors = []
+
+    if not password:
+        return False, ["Password cannot be empty."]
+
+    if len(password) < 8 or len(password) > 16:
+        errors.append("Password must be 8–16 characters long.")
+
+    if not re.search(r"[A-Z]", password):
+        errors.append("Password must contain at least 1 uppercase letter (A–Z).")
+
+    if not re.search(r"[a-z]", password):
+        errors.append("Password must contain at least 1 lowercase letter (a–z).")
+
+    if not re.search(r"\d", password):
+        errors.append("Password must contain at least 1 number (0–9).")
+
+    # symbol = any character not letter or digit
+    if not re.search(r"[^A-Za-z0-9]", password):
+        errors.append("Password must contain at least 1 symbol (e.g. !@#$%).")
+
+    # Django built-in validators from settings.py
+    try:
+        validate_password(password, user=user)
+    except ValidationError as e:
+        errors.extend(e.messages)
+
+    return (len(errors) == 0), errors
+
+
 # ==================== decorator ====================
 
 def token_required(required_role=None):
@@ -35,25 +79,20 @@ def token_required(required_role=None):
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
-            # Not logged in
             if not request.user.is_authenticated:
                 return redirect('login')
 
-            # Missing / expired token
             if 'auth_token' not in request.session:
                 messages.error(request, 'Session expired. Please login again')
                 return redirect('login')
 
-            # Optional role check
             if required_role is not None:
                 user_role = getattr(request.user, "role", None)
                 if user_role != required_role:
                     messages.error(request, 'You do not have permission to access this page')
                     return redirect('main_page')
 
-            # Call original view and return its response
             return view_func(request, *args, **kwargs)
-
         return wrapper
     return decorator
 
@@ -84,27 +123,19 @@ def login(request):
 
         logger.debug("Login attempt - Staff ID: %s", staff_id)
 
-        # Validate input
         if not staff_id or not password:
             messages.error(request, 'Please provide both Staff ID and Password')
             return render(request, 'login.html')
 
-        # Authenticate user using staff_id
         user = authenticate(request, username=staff_id, password=password)
         logger.debug("Authentication result: %s", user)
 
         if user is not None:
-            # Login the user and create session
             auth_login(request, user)
 
-            # Generate a unique token
             token = secrets.token_urlsafe(32)
-
-            # Store token in session
             request.session['auth_token'] = token
             request.session['staff_id'] = staff_id
-
-            # Session expiry time: 1 hour
             request.session.set_expiry(3600)
             request.session.modified = True
 
@@ -134,7 +165,6 @@ def create_account(request):
         password = request.POST.get('pw', '')
         password_confirm = request.POST.get('pw_confirm', '')
 
-        # Basic validation
         if not staff_id or not password or not password_confirm:
             messages.error(request, 'All fields are required.')
             return render(request, 'create_account.html')
@@ -143,7 +173,13 @@ def create_account(request):
             messages.error(request, 'Passwords do not match. Please try again.')
             return render(request, 'create_account.html')
 
-        # Check if the Staff ID already exists - with debugging
+        #enforce password strength here
+        is_valid, pw_errors = validate_password_strength(password)
+        if not is_valid:
+            for err in pw_errors:
+                messages.error(request, err)
+            return render(request, 'create_account.html')
+
         existing_user = User.objects.filter(username=staff_id).first()
         if existing_user:
             logger.error(f"User already exists: ID={existing_user.id}, username={existing_user.username}")
@@ -152,7 +188,6 @@ def create_account(request):
 
         try:
             with transaction.atomic():
-                # Create the user
                 new_user = User.objects.create_user(username=staff_id, password=password)
                 logger.info(f"Successfully created user: ID={new_user.id}, username={new_user.username}")
 
@@ -164,7 +199,6 @@ def create_account(request):
             messages.error(request, 'An account with that Staff ID already exists.')
             return render(request, 'create_account.html')
 
-    # GET request (or fallthrough)
     return render(request, 'create_account.html')
 
 
@@ -274,16 +308,21 @@ def profile(request):
         user.first_name = first_name
         user.last_name = last_name
         user.email = email
-        # contact, address would go on a profile model, not User, if you add one
 
         if password or password_confirm:
             if password != password_confirm:
                 messages.error(request, 'Passwords do not match.')
-                context = {
-                    'staff_id': request.session.get('staff_id'),
-                    'user': user
-                }
+                context = {'staff_id': request.session.get('staff_id'), 'user': user}
                 return render(request, 'profile.html', context)
+
+            #enforce password strength here
+            is_valid, pw_errors = validate_password_strength(password, user=user)
+            if not is_valid:
+                for err in pw_errors:
+                    messages.error(request, err)
+                context = {'staff_id': request.session.get('staff_id'), 'user': user}
+                return render(request, 'profile.html', context)
+
             user.set_password(password)
             auth_login(request, user)
 
@@ -303,7 +342,6 @@ def profile(request):
 @token_required(required_role='admin')
 def list_accounts(request):
     """List all user accounts with links to edit/delete."""
-
     if 'search' not in request.GET:
         clear_messages(request)
 
@@ -353,7 +391,6 @@ def edit_account(request, user_id):
         user_obj.first_name = first_name
         user_obj.last_name = last_name
         user_obj.email = email
-        # assumes you have added a `role` field on User
         setattr(user_obj, 'role', role)
         user_obj.is_active = is_active
 
@@ -361,6 +398,14 @@ def edit_account(request, user_id):
             if password != password_confirm:
                 messages.error(request, 'Passwords do not match.')
                 return render(request, 'edit_account.html', {'user_obj': user_obj})
+
+            #enforce password strength here
+            is_valid, pw_errors = validate_password_strength(password, user=user_obj)
+            if not is_valid:
+                for err in pw_errors:
+                    messages.error(request, err)
+                return render(request, 'edit_account.html', {'user_obj': user_obj})
+
             user_obj.set_password(password)
 
         user_obj.save()
