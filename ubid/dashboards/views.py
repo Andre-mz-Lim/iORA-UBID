@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.views.decorators.csrf import csrf_protect
 from django.urls import reverse, NoReverseMatch
@@ -11,6 +11,7 @@ from django.db import IntegrityError, transaction
 import logging
 
 logger = logging.getLogger(__name__)
+User = get_user_model()
 MAX_RECENT = 5
 
 
