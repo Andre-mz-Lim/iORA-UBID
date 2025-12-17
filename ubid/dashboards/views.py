@@ -311,6 +311,8 @@ def profile(request):
         user.first_name = first_name
         user.last_name = last_name
         user.email = email
+        user.contact = contact
+        user.address = address
 
         if password or password_confirm:
             if password != password_confirm:
