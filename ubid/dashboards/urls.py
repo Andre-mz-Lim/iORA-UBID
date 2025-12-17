@@ -15,6 +15,7 @@ urlpatterns = [
     path("accounts/", views.list_accounts, name="accounts_list"),
     path("accounts/<int:user_id>/edit/", views.edit_account, name="edit_account"),
     path("accounts/<int:user_id>/delete/", views.delete_account, name="delete_account"),
+    path('accounts/create-ajax/', views.create_account_ajax, name='create_account_ajax'),
     #path("accounts/<int:user_id>/save/",views.profile, name="profile"),
 
     # Main application URLs

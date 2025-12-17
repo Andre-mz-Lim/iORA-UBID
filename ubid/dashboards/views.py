@@ -9,6 +9,9 @@ from functools import wraps
 import secrets
 from django.db import IntegrityError, transaction
 import logging
+import json
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -386,3 +389,60 @@ def delete_account(request, user_id):
         return redirect('accounts_list')
 
     return render(request, 'confirm_delete.html', {'user_obj': user_obj})
+
+@token_required(required_role='admin')
+@csrf_protect
+@require_http_methods(["POST"])
+def create_account_ajax(request):
+    """AJAX endpoint for creating accounts inline."""
+    try:
+        data = json.loads(request.body)
+        
+        username = data.get('username', '').strip()
+        first_name = data.get('first_name', '').strip()
+        last_name = data.get('last_name', '').strip()
+        email = data.get('email', '').strip()
+        role = data.get('role', '').strip()
+        is_active = data.get('is_active', 'true') == 'true'
+        
+        # Validate username
+        if not username:
+            return JsonResponse({'success': False, 'error': 'Username is required'})
+        
+        # Check if username already exists
+        if User.objects.filter(username=username).exists():
+            return JsonResponse({'success': False, 'error': f'Username "{username}" already exists'})
+        
+        # Create user with a default password (they should change it later)
+        with transaction.atomic():
+            new_user = User.objects.create_user(
+                username=username,
+                password='ChangeMe123!'  # Default password
+            )
+            new_user.first_name = first_name
+            new_user.last_name = last_name
+            new_user.email = email
+            new_user.is_active = is_active
+            
+            # Set role if your User model has this field
+            if hasattr(new_user, 'role'):
+                setattr(new_user, 'role', role)
+            
+            new_user.save()
+        
+        logger.info(f"Admin {request.user.username} created new user: {username}")
+        
+        return JsonResponse({
+            'success': True,
+            'message': f'Account created successfully. Default password: ChangeMe123!',
+            'user_id': new_user.id
+        })
+        
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'Invalid JSON data'})
+    except IntegrityError as e:
+        logger.exception(f"IntegrityError creating user via AJAX: {str(e)}")
+        return JsonResponse({'success': False, 'error': 'Database error occurred'})
+    except Exception as e:
+        logger.exception(f"Unexpected error in create_account_ajax: {str(e)}")
+        return JsonResponse({'success': False, 'error': 'An unexpected error occurred'})
