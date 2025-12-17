@@ -304,6 +304,7 @@ def profile(request):
         last_name = request.POST.get('last_name', '').strip()
         email = request.POST.get('email', '').strip()
         contact = request.POST.get('contact', '').strip()
+        address = request.POST.get('address', '').strip()
         password = request.POST.get('password', '')
         password_confirm = request.POST.get('confirm_password', '')
         address = request.POST.get('address', '').strip()
@@ -311,6 +312,8 @@ def profile(request):
         user.first_name = first_name
         user.last_name = last_name
         user.email = email
+        user.contact = contact
+        user.address = address
 
         if password or password_confirm:
             if password != password_confirm:
