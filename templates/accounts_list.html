@@ -199,13 +199,13 @@
         const result = await response.json();
         
         if (result.success) {
-          // Reload page to show new account
           window.location.reload();
         } else {
           alert('Error: ' + (result.error || 'Failed to create account'));
           btn.disabled = false;
           btn.textContent = 'Save';
         }
+        //reloads page to display newly added account
       } catch (error) {
         alert('Error: ' + error.message);
         btn.disabled = false;
