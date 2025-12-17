@@ -5,6 +5,33 @@
 {% block content %}
   <head>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=search" />
+    <style>
+      .editable-row {
+        background-color: #f0f9ff;
+      }
+      .editable-row input, .editable-row select {
+        padding: 6px;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .action-buttons button {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        margin-right: 4px;
+      }
+      .save-btn {
+        background-color: #10b981;
+        color: white;
+      }
+      .cancel-btn {
+        background-color: #6b7280;
+        color: white;
+      }
+    </style>
   </head>
   <div class="page-label"><p>Accounts</p></div>
 
@@ -40,13 +67,13 @@
       {% if sort_order == 'desc' %}↑ Asc{% else %}↓ Desc{% endif %}
     </a>
 
-    <button class="query-button" onclick="window.location.href='{% url 'create_account' %}'">
+    <button class="query-button" onclick="addNewAccountRow(); return false;">
       + Create new account
     </button>
-  </div>  <!-- This closing tag was missing -->
+  </div>
 
   <div style="background:white; padding:16px; border-radius:8px; max-width:100%; overflow:auto;">
-    <table style="width:100%; border-collapse:collapse;">
+    <table id="accountsTable" style="width:100%; border-collapse:collapse;">
       <thead>
         <tr style="text-align:left; border-bottom:1px solid #e5e7eb;">
           <th style="padding:8px">Username</th>
@@ -58,7 +85,7 @@
           <th style="padding:8px">Actions</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="accountsTableBody">
         {% for u in users %}
         <tr style="border-bottom:1px solid #f3f4f6;">
           <td style="padding:8px">{{ u.username }}</td>
@@ -77,10 +104,130 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" style="padding:16px">No accounts found.</td></tr>
+        <tr><td colspan="7" style="padding:16px">No accounts found.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+
+  <script>
+    function addNewAccountRow() {
+      // Check if there's already an editable row
+      if (document.querySelector('.editable-row')) {
+        alert('Please save or cancel the current new account before creating another.');
+        return;
+      }
+
+      const tbody = document.getElementById('accountsTableBody');
+      
+      // Create new row
+      const newRow = document.createElement('tr');
+      newRow.className = 'editable-row';
+      newRow.style.borderBottom = '1px solid #f3f4f6';
+      
+      newRow.innerHTML = `
+        <td style="padding:8px"><input type="text" name="username" placeholder="Username" required></td>
+        <td style="padding:8px"><input type="text" name="first_name" placeholder="First name"></td>
+        <td style="padding:8px"><input type="text" name="last_name" placeholder="Last name"></td>
+        <td style="padding:8px"><input type="email" name="email" placeholder="Email"></td>
+        <td style="padding:8px">
+          <select name="role">
+            <option value="">None</option>
+            <option value="admin">Admin</option>
+            <option value="user">User</option>
+          </select>
+        </td>
+        <td style="padding:8px">
+          <select name="is_active">
+            <option value="true">True</option>
+            <option value="false">False</option>
+          </select>
+        </td>
+        <td style="padding:8px" class="action-buttons">
+          <button class="save-btn" onclick="saveNewAccount(this)">Save</button>
+          <button class="cancel-btn" onclick="cancelNewAccount(this)">Cancel</button>
+        </td>
+      `;
+      
+      // Insert at the top of tbody
+      tbody.insertBefore(newRow, tbody.firstChild);
+      
+      // Focus on username input
+      newRow.querySelector('input[name="username"]').focus();
+    }
+
+    function cancelNewAccount(btn) {
+      const row = btn.closest('tr');
+      row.remove();
+    }
+
+    async function saveNewAccount(btn) {
+      const row = btn.closest('tr');
+      const inputs = row.querySelectorAll('input, select');
+      
+      // Collect data
+      const data = {};
+      inputs.forEach(input => {
+        data[input.name] = input.value;
+      });
+      
+      // Validate username
+      if (!data.username) {
+        alert('Username is required');
+        return;
+      }
+      
+      // Disable save button to prevent double submission
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      
+      try {
+        // Get CSRF token
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                         getCookie('csrftoken');
+        
+        // Send to server
+        const response = await fetch('{% url "create_account_ajax" %}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+          window.location.reload();
+        } else {
+          alert('Error: ' + (result.error || 'Failed to create account'));
+          btn.disabled = false;
+          btn.textContent = 'Save';
+        }
+        //reloads page to display newly added account
+      } catch (error) {
+        alert('Error: ' + error.message);
+        btn.disabled = false;
+        btn.textContent = 'Save';
+      }
+    }
+    
+    // Helper function to get CSRF token from cookies
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+  </script>
 
 {% endblock %}
