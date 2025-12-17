@@ -4,6 +4,8 @@ from django.db import models
 
 class User(AbstractUser):
     role = models.CharField(max_length=50, blank=True, default='user')
+    contact = models.CharField(max_length=20, blank=True)
+    address = models.TextField(blank=True)
     
     class Meta:
         db_table = 'auth_user'

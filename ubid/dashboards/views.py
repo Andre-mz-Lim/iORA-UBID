@@ -304,7 +304,6 @@ def profile(request):
         last_name = request.POST.get('last_name', '').strip()
         email = request.POST.get('email', '').strip()
         contact = request.POST.get('contact', '').strip()
-        address = request.POST.get('address', '').strip()
         password = request.POST.get('password', '')
         password_confirm = request.POST.get('confirm_password', '')
         address = request.POST.get('address', '').strip()
