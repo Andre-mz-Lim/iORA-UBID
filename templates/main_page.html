@@ -128,7 +128,7 @@ iORA{% endblock %} {% block content %}
       background: #ffffff;
       border-radius: 12px;
       padding: 20px 24px 22px 24px;
-      height: 250px;
+      height: auto;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
       margin-top: 28px;
     "
@@ -147,6 +147,69 @@ iORA{% endblock %} {% block content %}
           Upload Excel files for dashboard updates.
         </p>
       </div>
+    </div>
+    <div style="border-bottom: 1px solid #f3f4f6; margin-bottom: 20px"></div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Dashboard:</label>
+        <select
+          name="role"
+          class="form-select"
+          style="
+            padding: 6px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            width: 100%;
+            box-sizing: border-box;
+            max-width: 200px;
+          "
+          required
+        >
+          <option value="erp">ERP Dashboard</option>
+          <option value="crm">CRM Dashboard</option>
+          <option value="dashboard3">Dashboard 3</option>
+          <option value="dashboard4">Dashboard 4</option>
+          <option value="dashboard5">Dashboard 5</option>
+          <option value="dashboard6">Dashboard 6</option>
+          <option value="dashboard7">Dashboard 7</option>
+          <option value="dashboard8">Dashboard 8</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top: 12px">
+      <label class="form-label">Select Excel file to upload:</label>
+      <input
+        type="file"
+        name="excel_file"
+        accept=".xlsx, .xls"
+        class="form-input"
+        style="
+          padding: 6px;
+          border: 1px solid #d1d5db;
+          border-radius: 4px;
+          width: 100%;
+          box-sizing: border-box;
+          max-width: 400px;
+        "
+        required
+      />
+
+    <div class="button-group">
+      <button
+        type="submit"
+        class="save-btn"
+        style="
+          background-color: #10b981;
+          color: white;
+          cursor: pointer;
+          padding: 8px 16px;
+          border: none;
+          border-radius: 6px;
+        "
+      >
+        Upload
+      </button>
     </div>
   </section>
   {% endif %}
