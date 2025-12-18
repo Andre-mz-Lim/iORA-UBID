@@ -63,7 +63,7 @@
     </form>
 
     <a href="?search={{ search_query }}&sorting={{ sort_query }}&order={% if sort_order == 'asc' %}desc{% else %}asc{% endif %}" 
-       style="display:inline-block;padding:8px 12px;background:#6b7280;color:white;border-radius:6px;text-decoration:none;margin-left:8px;">
+       style="display:inline-block;padding:8px 12px;background:#6b7280;color:white;border-radius:6px;text-decoration:none;margin-left:8px; width:52px">
       {% if sort_order == 'desc' %}↑ Asc{% else %}↓ Desc{% endif %}
     </a>
 
@@ -76,11 +76,31 @@
     <table id="accountsTable" style="width:100%; border-collapse:collapse;">
       <thead>
         <tr style="text-align:left; border-bottom:1px solid #e5e7eb;">
-          <th style="padding:8px">Username</th>
-          <th style="padding:8px">First name</th>
-          <th style="padding:8px">Last name</th>
-          <th style="padding:8px">Email</th>
-          <th style="padding:8px">Role</th>
+          <th style="padding:8px">
+            <a href="?search={{ search_query }}&sorting=username&order={% if sort_query == 'username' and sort_order == 'asc' %}desc{% else %}asc{% endif %}">
+              Username {% if sort_query == 'username' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th style="padding:8px">
+            <a href="?search={{ search_query }}&sorting=first_name&order={% if sort_query == 'first_name' and sort_order == 'asc' %}desc{% else %}asc{% endif %}">
+              First Name {% if sort_query == 'first_name' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th style="padding:8px">
+            <a href="?search={{ search_query }}&sorting=last_name&order={% if sort_query == 'last_name' and sort_order == 'asc' %}desc{% else %}asc{% endif %}">
+              Last Name {% if sort_query == 'last_name' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th style="padding:8px">
+            <a href="?search={{ search_query }}&sorting=email&order={% if sort_query == 'email' and sort_order == 'asc' %}desc{% else %}asc{% endif %}">
+              Email {% if sort_query == 'email' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
+          <th style="padding:8px">
+            <a href="?search={{ search_query }}&sorting=role&order={% if sort_query == 'role' and sort_order == 'asc' %}desc{% else %}asc{% endif %}">
+              Role {% if sort_query == 'role' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+            </a>
+          </th>
           <th style="padding:8px">Active</th>
           <th style="padding:8px">Actions</th>
         </tr>

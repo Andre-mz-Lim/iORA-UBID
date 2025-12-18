@@ -74,32 +74,57 @@
 
     <h3 class="form-section-title">Account Information</h3>
 
-    <div class="form-row">
+    
       <div class="form-group">
-        <label class="form-label">First name</label>
+        <label class="form-label">Username:</label>
         <input
           type="text"
           name="first_name"
-          value="{{ user_obj.first_name }}"
+          value="{{ user_obj.username }}"
           class="form-input"
           required
         />
       </div>
 
-      <div class="form-group">
-        <label class="form-label">Last name</label>
-        <input
-          type="text"
-          name="last_name"
-          value="{{ user_obj.last_name }}"
-          class="form-input"
-          required
-        />
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First name:</label>
+          <input
+            type="text"
+            name="first_name"
+            value="{{ user_obj.first_name }}"
+            class="form-input"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Last name:</label>
+          <input
+            type="text"
+            name="last_name"
+            value="{{ user_obj.last_name }}"
+            class="form-input"
+            required
+          />
+        </div>
+      
+      
+        <div class="form-group">
+          <label class="form-label">Contact Number:</label>
+          <input
+            type="text"
+            name="contact"
+            value="{{ user_obj.contact|default:'Not set' }}"
+            class="form-input"
+          />
+        </div>
       </div>
-    </div>
+
+
 
     <div class="form-group">
-      <label class="form-label">Email</label>
+      <label class="form-label">Email:</label>
       <input
         type="email"
         name="email"
@@ -110,12 +135,24 @@
     </div>
 
     <div class="form-group">
-      <label class="form-label">Role</label>
-      <select name="role" class="form-select" required>
-        <option value="admin" {% if user_obj.role == 'admin' %}selected{% endif %}>Admin</option>
-        <option value="manager" {% if user_obj.role == 'manager' %}selected{% endif %}>Manager</option>
-        <option value="user" {% if user_obj.role == 'user' %}selected{% endif %}>User</option>
-      </select>
+      <label class="form-label">Address:</label>
+      <input
+        type="text"
+        name="address"
+        value="{{ user_obj.address|default:'Not set' }}"
+        class="form-input"
+      />
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Role:</label>
+        <select name="role" class="form-select" required>
+          <option value="admin" {% if user_obj.role == 'admin' %}selected{% endif %}>Admin</option>
+          <option value="manager" {% if user_obj.role == 'manager' %}selected{% endif %}>Manager</option>
+          <option value="user" {% if user_obj.role == 'user' %}selected{% endif %}>User</option>
+        </select>
+      </div>
     </div>
 
     <div class="form-group">
