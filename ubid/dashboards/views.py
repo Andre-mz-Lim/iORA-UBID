@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 import json
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.db.models import Q
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -358,7 +359,13 @@ def list_accounts(request):
     users = User.objects.all()
 
     if search_query:
-        users = users.filter(username__icontains=search_query)
+        users = users.filter(
+            Q(username__icontains=search_query)|
+            Q(first_name__icontains=search_query)|
+            Q(last_name__icontains=search_query)|
+            Q(email__icontains=search_query)
+        )
+
 
     if sort_query:
         order_prefix = '-' if sort_order == 'desc' else ''
