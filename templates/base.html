@@ -349,8 +349,8 @@
       <img src="{% static 'images/iora_logo.png' %}" alt="company iora_logo" class="logo">
       <div class="nav-links">
         <a href="{% url 'main_page' %}" {% if request.resolver_match.url_name == 'main_page' %}class="active"{% endif %}>Home</a>
-        <a href="{% url 'erp' %}" {% if request.resolver_match.url_name == 'erp' %}class="active"{% endif %}>ERP dashboards</a>
-        <a href="{% url 'crm' %}" {% if request.resolver_match.url_name == 'crm' %}class="active"{% endif %}>CRM dashboards</a>
+        <a href="{% url 'dashboard1' %}" {% if request.resolver_match.url_name == 'dashboard1' %}class="active"{% endif %}>Dashboard 1</a>
+        <a href="{% url 'dashboard2' %}" {% if request.resolver_match.url_name == 'dashboard2' %}class="active"{% endif %}>Dashboard 2</a>
         <a href="{% url 'dashboard3' %}" {% if request.resolver_match.url_name == 'dashboard3' %}class="active"{% endif %}>Dashboard 3</a>
         <a href="{% url 'dashboard4' %}" {% if request.resolver_match.url_name == 'dashboard4' %}class="active"{% endif %}>Dashboard 4</a>
         <a href="{% url 'dashboard5' %}" {% if request.resolver_match.url_name == 'dashboard5' %}class="active"{% endif %}>Dashboard 5</a>
