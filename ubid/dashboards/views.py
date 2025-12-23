@@ -237,17 +237,17 @@ def main_page(request):
 
 
 @token_required()
-def erp_dashboard(request):
+def dashboard1(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "ERP Dashboards", "erp")
-    return render(request, 'erp.html')
+    _add_recent_dashboard(request, "Dashboard 1", "dashboard1")
+    return render(request, 'dashboard1.html')
 
 
 @token_required()
-def crm_dashboard(request):
+def dashboard2(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "CRM Dashboards", "crm")
-    return render(request, 'crm.html')
+    _add_recent_dashboard(request, "Dashboard 2", "dashboard2")
+    return render(request, 'dashboard2.html')
 
 
 @token_required()
