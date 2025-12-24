@@ -20,6 +20,12 @@ urlpatterns = [
 
     # Main application URLs
     path("", views.main_page, name="main_page"),
+    path(
+        'upload-dashboard-file/',
+        views.upload_dashboard_file,
+        name='upload_dashboard_file',
+    ),
+
     path("profile/", views.profile, name="profile"),
     
     # Dashboard URLs

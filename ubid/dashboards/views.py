@@ -17,12 +17,25 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.db.models import Q
 from django.core.paginator import Paginator
+import uuid, boto3
+from django.conf import settings
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
 MAX_RECENT = 5
 
+s3 = boto3.client("s3", region_name=settings.AWS_S3_REGION_NAME)
 
+DASHBOARD_FOLDER_MAP = {
+    "dashboard1": "dashboard1/",  # match exact folder names in S3
+    "dashboard2": "dashboard2/",
+    "dashboard3": "dashboard3/",
+    "dashboard4": "dashboard4/",
+    "dashboard5": "dashboard5/",
+    "dashboard6": "dashboard6/",
+    "dashboard7": "dashboard7/",
+    "dashboard8": "dashboard8/",
+}
 # ==================== Helper Functions ====================
 
 def clear_messages(request):
@@ -539,3 +552,33 @@ def create_account_ajax(request):
     except Exception as e:
         logger.exception(f"Unexpected error in create_account_ajax: {str(e)}")
         return JsonResponse({'success': False, 'error': 'An unexpected error occurred'})
+    
+@token_required(required_role="admin")
+def upload_dashboard_file(request):
+    if request.method != "POST":
+        return redirect("main_page")
+
+    dashboard_key = request.POST.get("dashboard_key")
+    excel_file = request.FILES.get("excel_file")
+
+    if not dashboard_key or not excel_file:
+        messages.error(request, "Please select a dashboard and choose a file.")
+        return redirect("main_page")
+
+    folder = DASHBOARD_FOLDER_MAP.get(dashboard_key)
+    if not folder:
+        messages.error(request, "Invalid dashboard selection.")
+        return redirect("main_page")
+
+    ext = excel_file.name.split(".")[-1]
+    object_key = f"{folder}{dashboard_key}_{uuid.uuid4()}.{ext}"
+
+    s3.upload_fileobj(
+        excel_file,
+        settings.AWS_STORAGE_BUCKET_NAME,
+        object_key,
+        ExtraArgs={"ContentType": excel_file.content_type},
+    )  # Uses your configured S3 storage/credentials. [web:81][web:82][web:86]
+
+    messages.success(request, "File uploaded successfully for this dashboard.")
+    return redirect("main_page")
