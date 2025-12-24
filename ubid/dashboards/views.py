@@ -27,14 +27,14 @@ MAX_RECENT = 5
 s3 = boto3.client("s3", region_name=settings.AWS_S3_REGION_NAME)
 
 DASHBOARD_FOLDER_MAP = {
-    "dashboard1": "dashboard1/",  # match exact folder names in S3
-    "dashboard2": "dashboard2/",
-    "dashboard3": "dashboard3/",
-    "dashboard4": "dashboard4/",
-    "dashboard5": "dashboard5/",
-    "dashboard6": "dashboard6/",
-    "dashboard7": "dashboard7/",
-    "dashboard8": "dashboard8/",
+    "dashboard1": "dashboard 1/",  # match exact folder names in S3
+    "dashboard2": "dashboard 2/",
+    "dashboard3": "dashboard 3/",
+    "dashboard4": "dashboard 4/",
+    "dashboard5": "dashboard 5/",
+    "dashboard6": "dashboard 6/",
+    "dashboard7": "dashboard 7/",
+    "dashboard8": "dashboard 8/",
 }
 # ==================== Helper Functions ====================
 
