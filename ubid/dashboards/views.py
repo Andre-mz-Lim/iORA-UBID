@@ -302,19 +302,50 @@ def profile(request):
         clear_messages(request)
 
     if request.method == 'POST':
-        first_name = request.POST.get('first_name', '').strip()
-        last_name = request.POST.get('last_name', '').strip()
-        email = request.POST.get('email', '').strip()
-        contact = request.POST.get('contact', '').strip()
+        # If this is an avatar-only upload (from the small avatar form), handle and return early
+        avatar_file = request.FILES.get('avatar')
+        if avatar_file and len(request.POST) == 0:
+            # validate file type
+            content_type = avatar_file.content_type
+            if content_type not in ['image/jpeg', 'image/png']:
+                messages.error(request, 'Only JPEG and PNG images are allowed for profile picture.')
+                context = {'staff_id': request.session.get('staff_id'), 'user': user}
+                return render(request, 'profile.html', context)
+
+            user.avatar = avatar_file
+            user.save()
+            messages.success(request, 'Profile picture updated successfully!')
+            return redirect('profile')
+
+        # Otherwise this is the main profile form; update only fields present in POST
+        first_name = request.POST.get('first_name')
+        last_name = request.POST.get('last_name')
+        email = request.POST.get('email')
+        contact = request.POST.get('contact')
         password = request.POST.get('password', '')
         password_confirm = request.POST.get('confirm_password', '')
-        address = request.POST.get('address', '').strip()
+        address = request.POST.get('address')
 
-        user.first_name = first_name
-        user.last_name = last_name
-        user.email = email
-        user.contact = contact
-        user.address = address
+        if first_name is not None:
+            user.first_name = first_name.strip()
+        if last_name is not None:
+            user.last_name = last_name.strip()
+        if email is not None:
+            user.email = email.strip()
+        if contact is not None:
+            user.contact = contact.strip()
+        if address is not None:
+            user.address = address.strip()
+
+        # Also handle avatar if submitted together with main form
+        avatar_file = request.FILES.get('avatar')
+        if avatar_file:
+            content_type = avatar_file.content_type
+            if content_type not in ['image/jpeg', 'image/png']:
+                messages.error(request, 'Only JPEG and PNG images are allowed for profile picture.')
+                context = {'staff_id': request.session.get('staff_id'), 'user': user}
+                return render(request, 'profile.html', context)
+            user.avatar = avatar_file
 
         if password or password_confirm:
             if password != password_confirm:

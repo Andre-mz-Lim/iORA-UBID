@@ -369,7 +369,11 @@
       <div class="header">
         <h2 style="display: flex; align-items: center; gap: 15px;">
           Hello, {{ user.first_name|default:'User' }}
-          <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
+          {% if user.is_authenticated and user.avatar %}
+            <img src="{{ user.avatar.url }}" alt="profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
+          {% else %}
+            <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
+          {% endif %}
         </h2>
       </div>
 

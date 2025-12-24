@@ -272,10 +272,21 @@
       <h3>User</h3>
       
       <div class="profile-pic-container">
-        <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp">
-        <button class="btn-edit">
-          <img src="{% static 'images/edit_icon.webp' %}" style="height:100%; width:100%; display:block;" alt="Edit"/>
-        </button>
+        {% if user.avatar %}
+          <img src="{{ user.avatar.url }}" alt="profile picture" class="pfp" id="currentAvatar">
+        {% else %}
+          <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp" id="currentAvatar">
+        {% endif %}
+
+        <!-- Hidden form triggered by pencil button -->
+        <form method="post" enctype="multipart/form-data" id="avatarForm" style="display:inline-block;">
+          {% csrf_token %}
+          <input type="hidden" name="avatar_only" value="1" />
+          <input type="file" id="avatarInput" name="avatar" accept="image/png,image/jpeg" style="display:none;">
+          <button class="btn-edit" type="button" id="editAvatarBtn" title="Change photo">
+            <img src="{% static 'images/edit_icon.webp' %}" style="height:100%; width:100%; display:block;" alt="Edit"/>
+          </button>
+        </form>
       </div>
 
       <div class="user-details-container">
@@ -314,8 +325,9 @@
         </div>
       {% endif %}
 
-      <form method ="post">
+      <form method ="post" id="profileForm">
        {% csrf_token %}
+      <!-- Note: main profile form does not include file input. Avatar is handled by separate form above. If you prefer a single form, change enctype and move the file input inside this form. -->
 
         <div class="form-grid">
           <div class="form-group">
@@ -383,8 +395,8 @@
           </div>
 
           <div class="button-group">
-            <button class="btn btn-primary">Save Changes</button>
-            <button class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('profileForm').reset();">Cancel</button>
           </div>
         </div>
       </form>
@@ -455,6 +467,82 @@
       if (pw2) pw2.addEventListener("input", () => paint(pw.value));
   
       paint(pw.value || "");
+    })();
+
+    // Avatar upload preview and confirm
+    (function() {
+      const editBtn = document.getElementById('editAvatarBtn');
+      const fileInput = document.getElementById('avatarInput');
+      const avatarForm = document.getElementById('avatarForm');
+      const currentAvatar = document.getElementById('currentAvatar');
+  
+      // Create preview modal (simple circular preview, no zoom/drag)
+      const modal = document.createElement('div');
+      modal.id = 'avatarPreviewModal';
+      modal.style.cssText = 'position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 9999; background: rgba(0,0,0,0.5); padding: 20px;';
+  
+      const dialog = document.createElement('div');
+      dialog.style.cssText = 'background:white; padding:16px; border-radius:12px; max-width:420px; width:100%; text-align:center; display:flex; flex-direction:column; gap:12px; align-items:center;';
+  
+      // circular preview container
+      const previewSize = 300; // px
+      const previewWrap = document.createElement('div');
+      previewWrap.style.cssText = `width:${previewSize}px; height:${previewSize}px; border-radius:50%; overflow:hidden; position:relative; background:#f3f4f6; display:flex; align-items:center; justify-content:center;`;
+  
+      const previewImg = document.createElement('img');
+      previewImg.id = 'avatarPreviewImage';
+      previewImg.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+  
+      previewWrap.appendChild(previewImg);
+  
+      // buttons
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex; gap:10px; justify-content:center; margin-top:6px;';
+      const confirmBtn = document.createElement('button');
+      confirmBtn.textContent = 'Confirm';
+      confirmBtn.className = 'btn btn-primary';
+      const cancelBtn = document.createElement('button');
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.className = 'btn btn-secondary';
+      btnRow.appendChild(confirmBtn);
+      btnRow.appendChild(cancelBtn);
+  
+      dialog.appendChild(previewWrap);
+      dialog.appendChild(btnRow);
+      modal.appendChild(dialog);
+      document.body.appendChild(modal);
+  
+      let objectUrl = null;
+  
+      editBtn.addEventListener('click', () => fileInput.click());
+  
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const valid = ['image/png','image/jpeg'].includes(file.type);
+        if (!valid) {
+          alert('Only PNG and JPEG are allowed.');
+          fileInput.value = '';
+          return;
+        }
+  
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(file);
+        previewImg.src = objectUrl;
+        modal.style.display = 'flex';
+      });
+  
+      cancelBtn.addEventListener('click', (ev) => {
+        ev.preventDefault(); modal.style.display = 'none'; fileInput.value = ''; if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+      });
+  
+      confirmBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        // submit the form to upload the selected file as-is
+        modal.style.display = 'none';
+        if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+        avatarForm.submit();
+      });
     })();
   </script>
   
