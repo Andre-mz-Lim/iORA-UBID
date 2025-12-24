@@ -577,7 +577,7 @@ def upload_dashboard_file(request):
         excel_file,
         settings.AWS_STORAGE_BUCKET_NAME,
         object_key,
-        ExtraArgs={"ContentType": excel_file.content_type},
+        ExtraArgs={"ContentType": excel_file.content_type,"ACL": "public-read",},
     )  # Uses your configured S3 storage/credentials. [web:81][web:82][web:86]
 
     messages.success(request, "File uploaded successfully for this dashboard.")
