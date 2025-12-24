@@ -17,6 +17,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from dashboards import views  # Import views from the dashboards app
+from django.conf import settings
+from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -34,4 +36,8 @@ urlpatterns = [
     path('dashboard8/', views.dashboard8, name='dashboard8'),
     path('profile/', views.profile, name='profile'),
 ]
+
+# Serve media files during development
+if settings.DEBUG and getattr(settings, 'MEDIA_URL', None) and getattr(settings, 'MEDIA_ROOT', None):
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
