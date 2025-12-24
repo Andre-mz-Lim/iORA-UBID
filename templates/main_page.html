@@ -122,7 +122,6 @@ iORA{% endblock %} {% block content %}
   </section>
 
   {% if user.is_authenticated and user.role == 'admin' %}
-  <!-- Uploads dashboards -->
   <section
     style="
       background: #ffffff;
@@ -150,66 +149,77 @@ iORA{% endblock %} {% block content %}
     </div>
     <div style="border-bottom: 1px solid #f3f4f6; margin-bottom: 20px"></div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">Dashboard:</label>
-        <select
-          name="role"
-          class="form-select"
+    <!-- NEW: form wrapper -->
+    <form
+      method="post"
+      action="{% url 'upload_dashboard_file' %}"
+      enctype="multipart/form-data"
+    >
+      {% csrf_token %}
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Dashboard:</label>
+          <select
+            name="dashboard_key"
+            class="form-select"
+            style="
+              padding: 6px;
+              border: 1px solid #d1d5db;
+              border-radius: 4px;
+              width: 100%;
+              box-sizing: border-box;
+              max-width: 200px;
+            "
+            required
+          >
+            <option value="">-- Select Dashboard --</option>
+            <option value="dashboard1">Financial Health</option>
+            <option value="dashboard2">Order-to-Deliver Cycle</option>
+            <option value="dashboard3">Inventory Turnover</option>
+            <option value="dashboard4">Demand-Supply Matching</option>
+            <option value="dashboard5">Dashboard 5</option>
+            <option value="dashboard6">Dashboard 6</option>
+            <option value="dashboard7">Dashboard 7</option>
+            <option value="dashboard8">Dashboard 8</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top: 12px">
+        <label class="form-label">Select Excel file to upload:</label>
+        <input
+          type="file"
+          name="excel_file"
+          accept=".xlsx,.xls"
+          class="form-input"
           style="
             padding: 6px;
             border: 1px solid #d1d5db;
             border-radius: 4px;
             width: 100%;
             box-sizing: border-box;
-            max-width: 200px;
+            max-width: 400px;
           "
           required
-        >
-          <option> -- Select Dashboard --</option>
-          <option value="dashboard1">Dashboard 1</option>
-          <option value="dashboard2">Dashboard 2</option>
-          <option value="dashboard3">Dashboard 3</option>
-          <option value="dashboard4">Dashboard 4</option>
-          <option value="dashboard5">Dashboard 5</option>
-          <option value="dashboard6">Dashboard 6</option>
-          <option value="dashboard7">Dashboard 7</option>
-          <option value="dashboard8">Dashboard 8</option>
-        </select>
+        />
       </div>
-    </div>
-    <div class="form-group" style="margin-top: 12px">
-      <label class="form-label">Select Excel file to upload:</label>
-      <input
-        type="file"
-        name="excel_file"
-        accept=".xlsx, .xls"
-        class="form-input"
-        style="
-          padding: 6px;
-          border: 1px solid #d1d5db;
-          border-radius: 4px;
-          width: 100%;
-          box-sizing: border-box;
-          max-width: 400px;
-        "
-        required
-      />
 
-    <div class="button-group">
-      <button
-        type="submit"
-        class="save-btn"
-        style="
-          cursor: pointer;
-          padding: 8px 16px;
-          border: none;
-          border-radius: 6px;
-        "
-      >
-        Upload
-      </button>
-    </div>
+      <div class="button-group" style="margin-top: 12px">
+        <button
+          type="submit"
+          class="save-btn"
+          style="
+            cursor: pointer;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+          "
+        >
+          Upload
+        </button>
+      </div>
+    </form>
   </section>
   {% endif %}
 </div>

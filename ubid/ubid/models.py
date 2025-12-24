@@ -8,7 +8,7 @@ class User(AbstractUser):
     role = models.CharField(max_length=50, blank=True, null=True)
     contact = models.CharField(max_length=20, blank=True)
     address = models.TextField(blank=True)
-    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+    avatar = models.ImageField(upload_to='profile/', blank=True, null=True)
     
     class Meta:
         db_table = 'auth_user'
