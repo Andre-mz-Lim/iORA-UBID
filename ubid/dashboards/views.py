@@ -20,6 +20,10 @@ from django.core.paginator import Paginator
 import uuid, boto3
 from django.conf import settings
 
+import pandas as pd
+import json
+from .services import list_dashboard_files, load_excel_from_key
+
 logger = logging.getLogger(__name__)
 User = get_user_model()
 MAX_RECENT = 5
@@ -233,6 +237,149 @@ def _add_recent_dashboard(request, name, url_name):
     request.session["recent_dashboards"] = recent[:MAX_RECENT]
     request.session.modified = True
 
+# ==================== Dashboard transformers ====================
+
+def _transform_inventory_turnover(df):
+    """
+    Dashboard 3 – Inventory Turnover.
+
+    Excel must contain columns that normalize to:
+      - period
+      - cogs
+      - beginning_inventory
+      - ending_inventory
+    """
+
+    # Normalize column names
+    df.columns = (
+        df.columns.str.strip()
+        .str.lower()
+        .str.replace(" ", "_")
+    )
+
+    required = ["period", "cogs", "beginning_inventory", "ending_inventory"]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        raise ValueError(f"Missing required columns in Excel: {', '.join(missing)}")
+
+    # Calculate metrics
+    df["average_inventory"] = (df["beginning_inventory"] + df["ending_inventory"]) / 2
+    df["inventory_turnover"] = df["cogs"] / df["average_inventory"]
+    
+    # Handle division by zero or inf values
+    df["inventory_turnover"] = df["inventory_turnover"].replace([float('inf'), float('-inf')], 0)
+
+    labels = df["period"].astype(str).tolist()
+    columns = list(df.columns)
+    
+    # Convert DataFrame to list of lists with proper type conversion
+    rows = []
+    for _, row in df.iterrows():
+        rows.append([
+            str(val) if pd.isna(val) else (float(val) if isinstance(val, (int, float)) else str(val))
+            for val in row[columns]
+        ])
+
+    return {
+        "labels": labels,
+        "chart_type": "bar",
+        "datasets": [
+            {
+                "label": "Inventory Turnover (times)",
+                "data": df["inventory_turnover"].round(2).fillna(0).tolist(),
+            },
+            {
+                "label": "Average Inventory",
+                "data": df["average_inventory"].round(2).fillna(0).tolist(),
+                "type": "line",
+                "yAxisID": "y1",
+            },
+        ],
+        "rows": rows,
+        "columns": columns,
+    }
+
+
+DASHBOARD_TRANSFORMS = {
+    "dashboard3": _transform_inventory_turnover,
+    # later: add other dashboards here
+}
+
+
+# ==================== Generic dashboard view ====================
+
+@token_required()
+def generic_dashboard(request, dashboard_key, template_name):
+    """
+    Shared logic for dashboards:
+    - list S3 files for the dashboard
+    - default to latest file
+    - allow ?file=<s3_key> to switch dataset
+    - run per-dashboard transform
+    """
+    files = list_dashboard_files(dashboard_key)
+    if not files:
+        return render(
+            request,
+            template_name,
+            {
+                "has_data": False,
+                "files": [],
+                "dashboard_key": dashboard_key,
+            },
+        )
+
+    selected_key = request.GET.get("file") or files[0]["key"]
+    valid_keys = {f["key"] for f in files}
+    if selected_key not in valid_keys:
+        messages.warning(
+            request, "Selected dataset not found; showing latest instead."
+        )
+        selected_key = files[0]["key"]
+
+    try:
+        df = load_excel_from_key(selected_key)
+        transform = DASHBOARD_TRANSFORMS[dashboard_key]
+        data_context = transform(df)
+        
+        # JSON serialize datasets for safe template rendering
+        data_context['datasets'] = json.dumps(data_context['datasets'])
+        
+    except ValueError as e:
+        messages.error(request, f"Dashboard error: {e}")
+        return render(
+            request,
+            template_name,
+            {
+                "has_data": False,
+                "files": files,
+                "selected_key": selected_key,
+                "dashboard_key": dashboard_key,
+            },
+        )
+    except Exception as e:
+        logger.exception(f"Unexpected error loading dashboard {dashboard_key}: {e}")
+        messages.error(request, f"Error loading data: {str(e)}")
+        return render(
+            request,
+            template_name,
+            {
+                "has_data": False,
+                "files": files,
+                "selected_key": selected_key,
+                "dashboard_key": dashboard_key,
+            },
+        )
+
+    context = {
+        "has_data": True,
+        "files": files,
+        "selected_key": selected_key,
+        "dashboard_key": dashboard_key,
+        **data_context,
+    }
+    return render(request, template_name, context)
+
 
 # ==================== Protected Views ====================
 
@@ -267,7 +414,8 @@ def dashboard2(request):
 def dashboard3(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 3", "dashboard3")
-    return render(request, 'dashboard3.html')
+    return generic_dashboard(request, "dashboard3", "dashboard3.html")
+
 
 
 @token_required()
