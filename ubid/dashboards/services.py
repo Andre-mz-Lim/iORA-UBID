@@ -42,12 +42,24 @@ def list_dashboard_files(dashboard_key: str):
     return files
 
 
-def load_excel_from_key(key: str) -> pd.DataFrame:
-    """Load an Excel file from S3 into a DataFrame."""
-    obj = s3.get_object(
-        Bucket=settings.AWS_STORAGE_BUCKET_NAME,
-        Key=key,
-    )
-    body = obj["Body"].read()
-    df = pd.read_excel(io.BytesIO(body))
-    return df
+def load_excel_from_key(s3_key, sheet_name=0):
+    """Load an Excel file from S3. Returns DataFrame or dict of DataFrames."""
+    try:
+        obj = s3.get_object(
+            Bucket=settings.AWS_STORAGE_BUCKET_NAME,
+            Key=s3_key
+        )
+        excel_data = obj['Body'].read()
+        
+        # Load Excel file
+        if sheet_name is None:
+            # Load all sheets and return as dict
+            excel_file = pd.ExcelFile(io.BytesIO(excel_data))  # Changed: BytesIO → io.BytesIO
+            return {sheet: pd.read_excel(excel_file, sheet_name=sheet) 
+                    for sheet in excel_file.sheet_names}
+        else:
+            # Load single sheet
+            return pd.read_excel(io.BytesIO(excel_data), sheet_name=sheet_name)  # Changed: BytesIO → io.BytesIO
+            
+    except Exception as e:
+        raise ValueError(f"Failed to load Excel from S3: {e}")
