@@ -1,57 +1,173 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Dashboard 3 -
-iORA{% endblock %} {% block content %}
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Inventory Turnover - iORA{% endblock %}
+
+{% block content %}
 <div class="page-label">
-    <p>Dashboard 3</p>
-  </div>
-
-<div class="chart-container">
-  <h3>Sales Chart</h3>
-  <canvas id="salesChart"></canvas>
+  <p>Inventory Turnover</p>
 </div>
-{% endblock %} {% block extra_scripts %}
-<script>
-  const { createApp } = Vue;
 
-  createApp({
-    data() {
-      return {
-        userName: "Adi",
-        currentPage: "home",
-        charts: {},
-      };
+<div class="content-main">
+  {% if messages %}
+  <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+    {% for message in messages %}
+    <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                {% if message.tags == 'error' %}
+                  background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% elif message.tags == 'success' %}
+                  background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'warning' %}
+                  background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_data %}
+
+    {% if user.is_authenticated and user.role == 'admin' %}
+    <form method="get"
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <label for="file-select" style="font-weight:500;">Dataset:</label>
+      <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+        {% for f in files %}
+        <option value="{{ f.key }}" {% if f.key == selected_key %}selected{% endif %}>
+          {{ f.name }} ({{ f.last_modified|date:"Y-m-d H:i" }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="save-btn" style="padding:6px 12px;">Load</button>
+    </form>
+    {% endif %}
+
+    <div
+      style="
+        background:white;
+        border-radius:10px;
+        padding:20px;
+        box-shadow:0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom:24px;
+      "
+    >
+      <h2 style="margin-bottom:16px;">Inventory Turnover by Period</h2>
+      <canvas id="mainChart" height="90"></canvas>
+    </div>
+
+    <section
+      style="
+        background:white;
+        border-radius:10px;
+        padding:20px;
+        box-shadow:0 1px 4px rgba(0,0,0,0.06);
+      "
+    >
+      <h3 style="margin-bottom:16px;">Detail Table</h3>
+      <div style="overflow-x:auto;">
+        <table class="table" style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f9fafb;">
+              {% for col in columns %}
+              <th style="padding:12px;text-align:left;border-bottom:2px solid #e5e7eb;text-transform:capitalize;">
+                {{ col|title }}
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr style="border-bottom:1px solid #f3f4f6;">
+              {% for value in row %}
+              <td style="padding:12px;">{{ value }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% else %}
+    <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+      <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <h3 style="margin-bottom:8px;color:#374151;">No Data Available</h3>
+      <p style="color:#6b7280;">No file has been uploaded yet for Inventory Turnover (Dashboard 3).</p>
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <p style="margin-top:12px;color:#6b7280;">Upload an Excel file from the <a href="{% url 'main_page' %}" style="color:#2563eb;text-decoration:underline;">home page</a> to get started.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if has_data %}
+<script src="https://cdn.jsdelivr.net/npm/[email protected]/dist/chart.umd.min.js"></script>
+<script>
+  const labels = {{ labels|safe }};
+  const datasets = JSON.parse('{{ datasets|escapejs }}');
+
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  new Chart(ctx, {
+    type: "{{ chart_type }}",
+    data: {
+      labels: labels,
+      datasets: datasets.map((ds, idx) => ({
+        borderWidth: 1,
+        backgroundColor: ds.backgroundColor || (idx === 0
+          ? 'rgba(37, 99, 235, 0.4)'
+          : 'rgba(16, 185, 129, 0.15)'),
+        borderColor: ds.borderColor || (idx === 0
+          ? 'rgba(37, 99, 235, 1)'
+          : 'rgba(16, 185, 129, 1)'),
+        ...ds,
+      }))
     },
-    mounted() {
-      this.initCharts();
-    },
-    methods: {
-      initCharts() {
-        const salesCtx = document.getElementById("salesChart");
-        this.charts.sales = new Chart(salesCtx, {
-          type: "bar",
-          data: {
-            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-            datasets: [
-              {
-                label: "Sales",
-                data: [12, 19, 3, 5, 2, 3],
-                backgroundColor: "rgba(54, 162, 235, 0.5)",
-                borderColor: "rgba(54, 162, 235, 1)",
-                borderWidth: 1,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            scales: {
-              y: {
-                beginAtZero: true,
-              },
-            },
-          },
-        });
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'top',
+        },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              let label = context.dataset.label || '';
+              if (label) {
+                label += ': ';
+              }
+              label += context.parsed.y.toFixed(2);
+              return label;
+            }
+          }
+        }
       },
-    },
-  }).mount("#app");
+      scales: {
+        y: { 
+          beginAtZero: true, 
+          title: { display: true, text: 'Turnover (times)' },
+          ticks: {
+            callback: function(value) {
+              return value.toFixed(1);
+            }
+          }
+        },
+        y1: {
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          title: { display: true, text: 'Average Inventory' },
+          ticks: {
+            callback: function(value) {
+              return value.toLocaleString();
+            }
+          }
+        }
+      }
+    }
+  });
 </script>
+{% endif %}
 {% endblock %}
