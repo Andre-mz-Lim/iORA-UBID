@@ -300,7 +300,128 @@ def _transform_inventory_turnover(df):
     }
 
 
+def _transform_financial_health(df_dict):
+    """
+    Dashboard 1 – Financial Health.
+    
+    Excel must contain two sheets:
+      - 'Net Profit Margin' with columns: Year, Month, Revenue, Net Profit, Margin %
+      - 'Customer Acquisition Cost' with columns: Year, Month, Marketing Spend, New Customers, CAC
+    """
+    
+    if not isinstance(df_dict, dict):
+        raise ValueError("Expected Excel file with multiple sheets")
+    
+    if 'Net Profit Margin' not in df_dict:
+        raise ValueError("Excel file is missing 'Net Profit Margin' sheet")
+    
+    if 'Customer Acquisition Cost' not in df_dict:
+        raise ValueError("Excel file is missing 'Customer Acquisition Cost' sheet")
+    
+    df_net_profit = df_dict['Net Profit Margin'].copy()
+    df_cac = df_dict['Customer Acquisition Cost'].copy()
+    
+    # Normalize column names
+    df_net_profit.columns = df_net_profit.columns.str.strip()
+    df_cac.columns = df_cac.columns.str.strip()
+    
+    # Convert to list of dicts for easier filtering
+    net_profit_data = df_net_profit.to_dict('records')
+    cac_data = df_cac.to_dict('records')
+    
+    # Get available years
+    all_years = sorted(set(row.get('Year') for row in net_profit_data if row.get('Year')), reverse=True)
+    
+    # Prepare months labels
+    months = [str(row.get('Month', '')) for row in net_profit_data]
+    
+    # Calculate KPIs
+    kpis = {}
+    if net_profit_data and cac_data:
+        current_np = net_profit_data[-1]
+        previous_np = net_profit_data[-2] if len(net_profit_data) > 1 else None
+        current_cac_row = cac_data[-1]
+        previous_cac_row = cac_data[-2] if len(cac_data) > 1 else None
+        
+        # Revenue KPI
+        kpis['current_revenue'] = f"${current_np.get('Revenue', 0):,.0f}"
+        if previous_np and previous_np.get('Revenue', 0) > 0:
+            rev_change = ((current_np.get('Revenue', 0) - previous_np.get('Revenue', 0)) / previous_np.get('Revenue', 1) * 100)
+            kpis['revenue_change'] = f"{'↑' if rev_change > 0 else '↓'} {abs(rev_change):.1f}% vs last month"
+            kpis['revenue_change_color'] = '#4caf50' if rev_change > 0 else '#f44336'
+        else:
+            kpis['revenue_change'] = "-"
+            kpis['revenue_change_color'] = '#6b7280'
+        
+        # Margin KPI
+        kpis['current_margin'] = f"{current_np.get('Margin %', 0):.1f}%"
+        if previous_np:
+            margin_change = current_np.get('Margin %', 0) - previous_np.get('Margin %', 0)
+            kpis['margin_change'] = f"{'↑' if margin_change > 0 else '↓'} {abs(margin_change):.1f}% vs last month"
+            kpis['margin_change_color'] = '#4caf50' if margin_change > 0 else '#f44336'
+        else:
+            kpis['margin_change'] = "-"
+            kpis['margin_change_color'] = '#6b7280'
+        
+        # CAC KPI
+        kpis['current_cac'] = f"${current_cac_row.get('CAC', 0):.2f}"
+        if previous_cac_row and previous_cac_row.get('CAC', 0) > 0:
+            cac_change = ((current_cac_row.get('CAC', 0) - previous_cac_row.get('CAC', 0)) / previous_cac_row.get('CAC', 1) * 100)
+            kpis['cac_change'] = f"{'↓' if cac_change < 0 else '↑'} {abs(cac_change):.1f}% vs last month"
+            kpis['cac_change_color'] = '#4caf50' if cac_change < 0 else '#f44336'
+        else:
+            kpis['cac_change'] = "-"
+            kpis['cac_change_color'] = '#6b7280'
+        
+        # Customers KPI
+        kpis['current_customers'] = f"{current_cac_row.get('New Customers', 0):,.0f}"
+        if previous_cac_row and previous_cac_row.get('New Customers', 0) > 0:
+            cust_change = ((current_cac_row.get('New Customers', 0) - previous_cac_row.get('New Customers', 0)) / previous_cac_row.get('New Customers', 1) * 100)
+            kpis['customers_change'] = f"{'↑' if cust_change > 0 else '↓'} {abs(cust_change):.1f}% vs last month"
+            kpis['customers_change_color'] = '#4caf50' if cust_change > 0 else '#f44336'
+        else:
+            kpis['customers_change'] = "-"
+            kpis['customers_change_color'] = '#6b7280'
+    
+    return {
+        'available_years': all_years,
+        'selected_year': 'all',
+        'revenue_labels': months,
+        'revenue_datasets': [
+            {
+                'label': 'Revenue',
+                'data': [float(row.get('Revenue', 0)) for row in net_profit_data],
+                'borderColor': 'rgb(102, 126, 234)',
+                'backgroundColor': 'rgba(102, 126, 234, 0.1)',
+                'tension': 0.4,
+                'fill': True,
+                'borderWidth': 3
+            },
+            {
+                'label': 'Net Profit',
+                'data': [float(row.get('Net Profit', 0)) for row in net_profit_data],
+                'borderColor': 'rgb(75, 192, 192)',
+                'backgroundColor': 'rgba(75, 192, 192, 0.1)',
+                'tension': 0.4,
+                'fill': True,
+                'borderWidth': 3
+            }
+        ],
+        'margin_labels': months,
+        'margin_data': [float(row.get('Margin %', 0)) for row in net_profit_data],
+        'cac_labels': months,
+        'cac_chart_data': [float(row.get('CAC', 0)) for row in cac_data],
+        'net_profit_columns': list(df_net_profit.columns),
+        'net_profit_rows': [[str(val) if pd.isna(val) else val for val in row.values()] for row in net_profit_data],
+        'cac_columns': list(df_cac.columns),
+        'cac_rows': [[str(val) if pd.isna(val) else val for val in row.values()] for row in cac_data],
+        **kpis
+    }
+
+
+# Register transforms AFTER all functions are defined
 DASHBOARD_TRANSFORMS = {
+    "dashboard1": _transform_financial_health,
     "dashboard3": _transform_inventory_turnover,
     # later: add other dashboards here
 }
@@ -311,11 +432,7 @@ DASHBOARD_TRANSFORMS = {
 @token_required()
 def generic_dashboard(request, dashboard_key, template_name):
     """
-    Shared logic for dashboards:
-    - list S3 files for the dashboard
-    - default to latest file
-    - allow ?file=<s3_key> to switch dataset
-    - run per-dashboard transform
+    Shared logic for dashboards
     """
     files = list_dashboard_files(dashboard_key)
     if not files:
@@ -338,12 +455,24 @@ def generic_dashboard(request, dashboard_key, template_name):
         selected_key = files[0]["key"]
 
     try:
-        df = load_excel_from_key(selected_key)
+        # Load Excel - check if transform needs multiple sheets
         transform = DASHBOARD_TRANSFORMS[dashboard_key]
+        
+        # Dashboard 1 needs all sheets, others need default sheet
+        if dashboard_key == "dashboard1":
+            df = load_excel_from_key(selected_key, sheet_name=None)  # Load all sheets
+        else:
+            df = load_excel_from_key(selected_key)  # Load default sheet
+        
         data_context = transform(df)
         
         # JSON serialize datasets for safe template rendering
-        data_context['datasets'] = json.dumps(data_context['datasets'])
+        if 'datasets' in data_context:
+            data_context['datasets'] = json.dumps(data_context['datasets'])
+        
+        # JSON serialize revenue_datasets for dashboard1
+        if 'revenue_datasets' in data_context:
+            data_context['revenue_datasets'] = json.dumps(data_context['revenue_datasets'])
         
     except ValueError as e:
         messages.error(request, f"Dashboard error: {e}")
@@ -400,7 +529,7 @@ def main_page(request):
 def dashboard1(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 1", "dashboard1")
-    return render(request, 'dashboard1.html')
+    return generic_dashboard(request, "dashboard1", 'dashboard1.html') 
 
 
 @token_required()
@@ -726,7 +855,7 @@ def upload_dashboard_file(request):
         settings.AWS_STORAGE_BUCKET_NAME,
         object_key,
         ExtraArgs={"ContentType": excel_file.content_type,"ACL": "public-read",},
-    )  # Uses your configured S3 storage/credentials. [web:81][web:82][web:86]
+    )
 
     messages.success(request, "File uploaded successfully for this dashboard.")
     return redirect("main_page")
