@@ -417,12 +417,115 @@ def _transform_financial_health(df_dict):
         'cac_rows': [[str(val) if pd.isna(val) else val for val in row.values()] for row in cac_data],
         **kpis
     }
+def _transform_cost_productivity(df):
+    """
+    Dashboard 5 – Cost & Productivity.
 
+    Excel must contain columns that normalize to:
+      - department
+      - period
+      - total_salaries
+      - total_revenue
+    """
+
+    # Normalize column names
+    df.columns = (
+        df.columns.str.strip()
+        .str.lower()
+        .str.replace(" ", "_")
+        .str.replace("-", "_")
+    )
+
+    # Flexible column mapping
+    column_mapping = {}
+    for col in df.columns:
+        if col in ['department', 'dept', 'division', 'team']:
+            column_mapping[col] = 'department'
+        elif col in ['period', 'time_period', 'date', 'month']:
+            column_mapping[col] = 'period'
+        elif col in ['total_salaries', 'salaries', 'salary', 'total_salary', 'payroll']:
+            column_mapping[col] = 'total_salaries'
+        elif col in ['total_revenue', 'revenue', 'sales', 'total_sales']:
+            column_mapping[col] = 'total_revenue'
+    
+    df = df.rename(columns=column_mapping)
+
+    required = ["department", "period", "total_salaries", "total_revenue"]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        existing_cols = list(df.columns)
+        raise ValueError(
+            f"Missing required columns: {', '.join(missing)}. "
+            f"Found columns: {', '.join(existing_cols)}. "
+            f"Please ensure your Excel has: Department, Period, Total Salaries, Total Revenue"
+        )
+
+    # Calculate metrics
+    df["revenue_per_dollar"] = df["total_revenue"] / df["total_salaries"]
+    df["labor_cost_percent"] = (df["total_salaries"] / df["total_revenue"]) * 100
+    
+    # Handle division by zero or inf values
+    df["revenue_per_dollar"] = df["revenue_per_dollar"].replace([float('inf'), float('-inf')], 0)
+    df["labor_cost_percent"] = df["labor_cost_percent"].replace([float('inf'), float('-inf')], 0)
+
+    # Get unique departments and periods for charts
+    departments = df["department"].unique().tolist()
+    periods = df["period"].astype(str).unique().tolist()
+    
+    columns = list(df.columns)
+    
+    # Create display-friendly column names
+    display_columns = [col.replace("_", " ").title() for col in columns]
+    
+    # Convert DataFrame to list of lists
+    rows = []
+    for _, row in df.iterrows():
+        rows.append([
+            str(val) if pd.isna(val) else (float(val) if isinstance(val, (int, float)) else str(val))
+            for val in row[columns]
+        ])
+
+    # Prepare data for multiple chart types
+    # 1. Revenue per Dollar by Department (latest period)
+    latest_period = df["period"].max()
+    latest_data = df[df["period"] == latest_period]
+    
+    # 2. Labor Cost % by Department (latest period)
+    labor_cost_data = latest_data.groupby("department")["labor_cost_percent"].mean().round(2)
+    
+    # 3. Revenue vs Salaries by Department (latest period)
+    dept_summary = latest_data.groupby("department").agg({
+        "total_revenue": "sum",
+        "total_salaries": "sum"
+    }).reset_index()
+
+    return {
+        "departments": departments,
+        "periods": periods,
+        "latest_period": str(latest_period),
+        
+        # Chart 1: Revenue per Dollar Spent
+        "revenue_per_dollar_labels": latest_data["department"].tolist(),
+        "revenue_per_dollar_data": latest_data["revenue_per_dollar"].round(2).tolist(),
+        
+        # Chart 2: Labor Cost %
+        "labor_cost_labels": labor_cost_data.index.tolist(),
+        "labor_cost_data": labor_cost_data.tolist(),
+        
+        # Chart 3: Revenue vs Salaries Comparison
+        "dept_labels": dept_summary["department"].tolist(),
+        "dept_revenue": dept_summary["total_revenue"].round(2).tolist(),
+        "dept_salaries": dept_summary["total_salaries"].round(2).tolist(),
+        
+        "rows": rows,
+        "columns": display_columns,  # Changed: use display_columns instead
+    }
 
 # Register transforms AFTER all functions are defined
 DASHBOARD_TRANSFORMS = {
     "dashboard1": _transform_financial_health,
     "dashboard3": _transform_inventory_turnover,
+    "dashboard5": _transform_cost_productivity,
     # later: add other dashboards here
 }
 
@@ -558,7 +661,7 @@ def dashboard4(request):
 def dashboard5(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 5", "dashboard5")
-    return render(request, 'dashboard5.html')
+    return generic_dashboard(request, "dashboard5", "dashboard5.html")
 
 
 @token_required()
