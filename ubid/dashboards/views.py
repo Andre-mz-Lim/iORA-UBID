@@ -521,11 +521,156 @@ def _transform_cost_productivity(df):
         "columns": display_columns,  # Changed: use display_columns instead
     }
 
+def _transform_sales_productivity(df):
+    """
+    Dashboard 7 – Sales Productivity & Efficiency (with Heatmaps)
+    
+    Excel must contain columns:
+      - Date, Outlet_ID, Outlet_Name, Square_Feet, Employee_Count, 
+        Total_Sales, Transaction_Count, Operating_Days
+    """
+    import pandas as pd
+    
+    # Normalize column names
+    df.columns = df.columns.str.strip().str.replace(' ', '_')
+    
+    required_cols = ['Date', 'Outlet_ID', 'Outlet_Name', 'Square_Feet', 
+                     'Employee_Count', 'Total_Sales', 'Transaction_Count', 'Operating_Days']
+    
+    missing = [col for col in required_cols if col not in df.columns]
+    if missing:
+        raise ValueError(f"Missing required columns: {', '.join(missing)}")
+    
+    # Calculate efficiency metrics
+    df['Sales_per_SqFt'] = df['Total_Sales'] / df['Square_Feet']
+    df['Sales_per_Employee'] = df['Total_Sales'] / df['Employee_Count']
+    df['Avg_Txn_per_Day'] = df['Transaction_Count'] / df['Operating_Days']
+    
+    # Handle division by zero
+    df['Sales_per_SqFt'] = df['Sales_per_SqFt'].replace([float('inf'), float('-inf')], 0)
+    df['Sales_per_Employee'] = df['Sales_per_Employee'].replace([float('inf'), float('-inf')], 0)
+    df['Avg_Txn_per_Day'] = df['Avg_Txn_per_Day'].replace([float('inf'), float('-inf')], 0)
+    
+    # Convert Date to datetime and extract period
+    df['Date'] = pd.to_datetime(df['Date'])
+    df['Period'] = df['Date'].dt.strftime('%Y-%m')
+    
+    # Get unique outlets and periods
+    outlets = sorted(df['Outlet_Name'].unique().tolist())
+    periods = sorted(df['Period'].unique().tolist())
+    
+    # Create heatmap data for Sales per Sq Ft
+    sales_sqft_matrix = []
+    for outlet in outlets:
+        row_data = []
+        for period in periods:
+            value = df[(df['Outlet_Name'] == outlet) & (df['Period'] == period)]['Sales_per_SqFt'].values
+            row_data.append(round(float(value[0]), 2) if len(value) > 0 else 0)
+        sales_sqft_matrix.append(row_data)
+    
+    # Create heatmap data for Sales per Employee
+    sales_employee_matrix = []
+    for outlet in outlets:
+        row_data = []
+        for period in periods:
+            value = df[(df['Outlet_Name'] == outlet) & (df['Period'] == period)]['Sales_per_Employee'].values
+            row_data.append(round(float(value[0]), 2) if len(value) > 0 else 0)
+        sales_employee_matrix.append(row_data)
+    
+    # Aggregate by outlet for avg transactions chart (still a bar chart)
+    outlet_summary = df.groupby('Outlet_Name').agg({
+        'Total_Sales': 'sum',
+        'Square_Feet': 'first',
+        'Employee_Count': 'first',
+        'Transaction_Count': 'sum',
+        'Operating_Days': 'sum'
+    }).reset_index()
+    
+    outlet_summary['Avg_Txn_per_Day'] = outlet_summary['Transaction_Count'] / outlet_summary['Operating_Days']
+    outlet_summary = outlet_summary.sort_values('Avg_Txn_per_Day', ascending=False)
+    
+    # Calculate company-wide KPIs
+    total_sales = df['Total_Sales'].sum()
+    total_sqft = df['Square_Feet'].sum()
+    total_employees = df['Employee_Count'].sum()
+    total_transactions = df['Transaction_Count'].sum()
+    total_operating_days = df['Operating_Days'].sum()
+    
+    avg_sales_per_sqft = total_sales / total_sqft if total_sqft > 0 else 0
+    avg_sales_per_employee = total_sales / total_employees if total_employees > 0 else 0
+    avg_txn_per_day = total_transactions / total_operating_days if total_operating_days > 0 else 0
+    
+    # Find top performer
+    top_outlet_sqft = outlets[0] if outlets else "N/A"
+    if len(sales_sqft_matrix) > 0:
+        avg_by_outlet = [sum(row) / len(row) for row in sales_sqft_matrix]
+        top_idx = avg_by_outlet.index(max(avg_by_outlet))
+        top_outlet_sqft = outlets[top_idx]
+    
+    # Monthly totals for trend chart
+    monthly_data = df.groupby('Period').agg({
+        'Total_Sales': 'sum',
+        'Transaction_Count': 'sum'
+    }).reset_index()
+    
+    return {
+        # Heatmap data
+        'heatmap_outlets': outlets,
+        'heatmap_periods': periods,
+        'sales_sqft_matrix': sales_sqft_matrix,
+        'sales_employee_matrix': sales_employee_matrix,
+        
+        # Bar chart data (for Avg Transactions)
+        'outlet_labels': outlet_summary['Outlet_Name'].tolist(),
+        'avg_txn_per_day_data': outlet_summary['Avg_Txn_per_Day'].round(2).tolist(),
+        
+        # Time series data
+        'monthly_labels': monthly_data['Period'].tolist(),
+        'monthly_sales': monthly_data['Total_Sales'].tolist(),
+        'monthly_transactions': monthly_data['Transaction_Count'].tolist(),
+        
+        # KPI Cards
+        'total_sales': f"${total_sales:,.0f}",
+        'avg_sales_per_sqft': f"${avg_sales_per_sqft:.2f}",
+        'avg_sales_per_employee': f"${avg_sales_per_employee:,.0f}",
+        'avg_txn_per_day': f"{avg_txn_per_day:.1f}",
+        'top_performer': top_outlet_sqft,
+        'total_outlets': len(outlets),
+        
+        # Table data (summary by outlet - average across all periods)
+        'columns': ['Outlet', 'Avg Sales/SqFt', 'Avg Sales/Employee', 'Avg Txn/Day'],
+        'rows': [
+            [
+                outlets[i],
+                f"${sum(sales_sqft_matrix[i]) / len(sales_sqft_matrix[i]):.2f}" if len(sales_sqft_matrix[i]) > 0 else "$0.00",
+                f"${sum(sales_employee_matrix[i]) / len(sales_employee_matrix[i]):.2f}" if len(sales_employee_matrix[i]) > 0 else "$0.00",
+                f"{outlet_summary[outlet_summary['Outlet_Name'] == outlets[i]]['Avg_Txn_per_Day'].values[0]:.1f}" if len(outlet_summary[outlet_summary['Outlet_Name'] == outlets[i]]) > 0 else "0.0"
+            ]
+            for i in range(len(outlets))
+        ],
+        
+        # Detail table (all original data)
+        'detail_columns': list(df.columns),
+        'detail_rows': [
+            [
+                str(val) if pd.isna(val) else (
+                    val.strftime('%Y-%m-%d') if isinstance(val, pd.Timestamp) else
+                    f"${val:,.0f}" if col in ['Total_Sales'] else
+                    f"{val:.2f}" if col in ['Sales_per_SqFt', 'Sales_per_Employee', 'Avg_Txn_per_Day'] else
+                    val
+                )
+                for col, val in zip(df.columns, row)
+            ]
+            for row in df.values
+        ]
+    }
+
 # Register transforms AFTER all functions are defined
 DASHBOARD_TRANSFORMS = {
     "dashboard1": _transform_financial_health,
     "dashboard3": _transform_inventory_turnover,
     "dashboard5": _transform_cost_productivity,
+    "dashboard7": _transform_sales_productivity,
     # later: add other dashboards here
 }
 
@@ -661,7 +806,7 @@ def dashboard4(request):
 def dashboard5(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 5", "dashboard5")
-    return generic_dashboard(request, "dashboard5", "dashboard5.html")
+    return generic_dashboard(request, "dashboard5", 'dashboard5.html')
 
 
 @token_required()
@@ -675,7 +820,7 @@ def dashboard6(request):
 def dashboard7(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 7", "dashboard7")
-    return render(request, 'dashboard7.html')
+    return generic_dashboard(request, "dashboard7", 'dashboard7.html')
 
 
 @token_required()
