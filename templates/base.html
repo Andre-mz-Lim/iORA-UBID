@@ -357,7 +357,7 @@
         <a href="{% url 'dashboard4' %}" {% if request.resolver_match.url_name == 'dashboard4' %}class="active"{% endif %}>Demand-Supply Matching</a>
         <a href="{% url 'dashboard5' %}" {% if request.resolver_match.url_name == 'dashboard5' %}class="active"{% endif %}>Cost & Productivity</a>
         <a href="{% url 'dashboard6' %}" {% if request.resolver_match.url_name == 'dashboard6' %}class="active"{% endif %}>Dashboard 6</a>
-        <a href="{% url 'dashboard7' %}" {% if request.resolver_match.url_name == 'dashboard7' %}class="active"{% endif %}>Dashboard 7</a>
+        <a href="{% url 'dashboard7' %}" {% if request.resolver_match.url_name == 'dashboard7' %}class="active"{% endif %}>Sales Productivity and Efficiency</a>
         <a href="{% url 'dashboard8' %}" {% if request.resolver_match.url_name == 'dashboard8' %}class="active"{% endif %}>Dashboard 8</a>
         <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="active"{% endif %}>Profile</a>
         {% if user.is_authenticated and user.role == 'admin' %}
