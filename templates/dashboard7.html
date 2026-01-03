@@ -39,7 +39,8 @@
         </option>
         {% endfor %}
       </select>
-      <button type="submit" class="save-btn" style="padding:6px 12px;">Load</button>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
     </form>
     {% endif %}
 
@@ -342,6 +343,22 @@
       }
     });
   }
+  // Download button handler
+  document.getElementById('download-btn').addEventListener('click', function(e) {
+    e.preventDefault();
+    const selectedFile = document.getElementById('file-select').value;
+    
+    if (!selectedFile) {
+      alert('Please select a file to download');
+      return;
+    }
+    
+    // Build download URL
+    const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+    
+    // Trigger download
+    window.location.href = downloadUrl;
+  });
 </script>
 {% endif %}
 {% endblock %}
