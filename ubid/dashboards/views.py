@@ -13,12 +13,14 @@ import re
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 import json
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
 from django.db.models import Q
 from django.core.paginator import Paginator
 import uuid, boto3
 from django.conf import settings
+from botocore.exceptions import ClientError
+import os
 
 import pandas as pd
 import json
@@ -1107,3 +1109,47 @@ def upload_dashboard_file(request):
 
     messages.success(request, "File uploaded successfully for this dashboard.")
     return redirect("main_page")
+
+
+# ==================== Dashboard Download View ====================
+
+@token_required(required_role='admin')
+def download_dashboard_file(request):
+    """Download the selected dashboard Excel file from S3"""
+    
+    file_key = request.GET.get('file')
+    
+    if not file_key:
+        messages.error(request, 'No file specified for download')
+        return redirect('dashboard1')
+    
+    try:
+        # Get the file from S3
+        response = s3.get_object(
+            Bucket=settings.AWS_STORAGE_BUCKET_NAME,
+            Key=file_key
+        )
+        file_content = response['Body'].read()
+        
+        # Extract filename from key
+        filename = os.path.basename(file_key)
+        
+        # Prepare HTTP response for file download
+        http_response = HttpResponse(
+            file_content,
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        http_response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        
+        logger.info(f"Admin {request.user.username} downloaded file: {filename}")
+        return http_response
+        
+    except ClientError as e:
+        error_code = e.response.get('Error', {}).get('Code', 'Unknown')
+        logger.exception(f"S3 ClientError downloading file {file_key}: {error_code}")
+        messages.error(request, f'Error downloading file from S3: {error_code}')
+        return redirect('dashboard1')
+    except Exception as e:
+        logger.exception(f"Unexpected error downloading file {file_key}: {str(e)}")
+        messages.error(request, f'Unexpected error downloading file: {str(e)}')
+        return redirect('dashboard1')

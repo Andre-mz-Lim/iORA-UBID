@@ -25,6 +25,9 @@ urlpatterns = [
         views.upload_dashboard_file,
         name='upload_dashboard_file',
     ),
+    
+    # Download endpoint - CORRECTED NAME
+    path('dashboard/download/', views.download_dashboard_file, name='download_dashboard_file'),
 
     path("profile/", views.profile, name="profile"),
     
