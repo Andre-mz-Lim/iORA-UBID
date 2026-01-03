@@ -105,64 +105,7 @@
         <canvas id="cacChart" height="120"></canvas>
       </div>
     </div>
-
-    <!-- Detail Tables -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-      <!-- Net Profit Table -->
-      <section style="background:white;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
-        <h3 style="margin-bottom:16px;">Net Profit Margin Details</h3>
-        <div style="overflow-x:auto;">
-          <table class="table" style="width:100%;border-collapse:collapse;">
-            <thead>
-              <tr style="background:#f9fafb;">
-                {% for col in net_profit_columns %}
-                <th style="padding:12px;text-align:left;border-bottom:2px solid #e5e7eb;text-transform:capitalize;">
-                  {{ col|title }}
-                </th>
-                {% endfor %}
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in net_profit_rows %}
-              <tr style="border-bottom:1px solid #f3f4f6;">
-                {% for value in row %}
-                <td style="padding:12px;">{{ value }}</td>
-                {% endfor %}
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- CAC Table -->
-      <section style="background:white;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
-        <h3 style="margin-bottom:16px;">Customer Acquisition Cost Details</h3>
-        <div style="overflow-x:auto;">
-          <table class="table" style="width:100%;border-collapse:collapse;">
-            <thead>
-              <tr style="background:#f9fafb;">
-                {% for col in cac_columns %}
-                <th style="padding:12px;text-align:left;border-bottom:2px solid #e5e7eb;text-transform:capitalize;">
-                  {{ col|title }}
-                </th>
-                {% endfor %}
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in cac_rows %}
-              <tr style="border-bottom:1px solid #f3f4f6;">
-                {% for value in row %}
-                <td style="padding:12px;">{{ value }}</td>
-                {% endfor %}
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
+    
   {% else %}
     <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
       <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
