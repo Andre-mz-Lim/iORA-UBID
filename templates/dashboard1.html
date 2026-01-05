@@ -44,18 +44,18 @@
     
       
       <label for="year-filter" style="font-weight:500;margin-left:20px;">Year:</label>
-      <select id="year-filter" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+      <select id="year-filter" name="year" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
         <option value="all">All Years</option>
         {% for year in available_years %}
-        <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
         {% endfor %}
       </select>
       
       <label for="months-filter" style="font-weight:500;">View:</label>
-      <select id="months-filter" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
-        <option value="all">All Months</option>
-        <option value="12" selected>Last 12 Months</option>
-        <option value="6">Last 6 Months</option>
+      <select id="months-filter" name="months" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+        <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
+        <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
+        <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
       </select>
     </form>
     {% endif %}
@@ -105,7 +105,65 @@
         <canvas id="cacChart" height="120"></canvas>
       </div>
     </div>
-    
+    <!--NET PROFIT MARGIN DETAILS
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      
+      <section style="background:white;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+        <h3 style="margin-bottom:16px;">Net Profit Margin Details</h3>
+        <div style="overflow-x:auto;">
+          <table class="table" style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr style="background:#f9fafb;">
+                {% for col in net_profit_columns %}
+                <th style="padding:12px;text-align:left;border-bottom:2px solid #e5e7eb;text-transform:capitalize;">
+                  {{ col|title }}
+                </th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in net_profit_rows %}
+              <tr style="border-bottom:1px solid #f3f4f6;">
+                {% for value in row %}
+                <td style="padding:12px;">{{ value }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    -->
+
+      <!--CUSTOMER ACQUISITION COST DETAILS 
+      <section style="background:white;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+        <h3 style="margin-bottom:16px;">Customer Acquisition Cost Details</h3>
+        <div style="overflow-x:auto;">
+          <table class="table" style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr style="background:#f9fafb;">
+                {% for col in cac_columns %}
+                <th style="padding:12px;text-align:left;border-bottom:2px solid #e5e7eb;text-transform:capitalize;">
+                  {{ col|title }}
+                </th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in cac_rows %}
+              <tr style="border-bottom:1px solid #f3f4f6;">
+                {% for value in row %}
+                <td style="padding:12px;">{{ value }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  -->
+
   {% else %}
     <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
       <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -242,21 +300,13 @@
     window.location.href = downloadUrl;
   });
 
-  // Filter handling
+  // Filter handling - submit the form when filters change
   document.getElementById('year-filter').addEventListener('change', function() {
-    const form = this.closest('form');
-    const url = new URL(window.location.href);
-    url.searchParams.set('year', this.value);
-    url.searchParams.set('months', document.getElementById('months-filter').value);
-    window.location.href = url.toString();
+    this.closest('form').submit();
   });
 
   document.getElementById('months-filter').addEventListener('change', function() {
-    const form = this.closest('form');
-    const url = new URL(window.location.href);
-    url.searchParams.set('year', document.getElementById('year-filter').value);
-    url.searchParams.set('months', this.value);
-    window.location.href = url.toString();
+    this.closest('form').submit();
   });
 </script>
 {% endif %}
