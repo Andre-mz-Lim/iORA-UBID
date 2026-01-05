@@ -302,13 +302,18 @@ def _transform_inventory_turnover(df):
     }
 
 
-def _transform_financial_health(df_dict):
+def _transform_financial_health(df_dict, selected_year='all', selected_months='12'):
     """
     Dashboard 1 – Financial Health.
     
     Excel must contain two sheets:
       - 'Net Profit Margin' with columns: Year, Month, Revenue, Net Profit, Margin %
       - 'Customer Acquisition Cost' with columns: Year, Month, Marketing Spend, New Customers, CAC
+    
+    Args:
+        df_dict: Dictionary of dataframes (one per sheet)
+        selected_year: Filter by year ('all' or specific year)
+        selected_months: Number of recent months to show ('all', '6', or '12')
     """
     
     if not isinstance(df_dict, dict):
@@ -333,6 +338,24 @@ def _transform_financial_health(df_dict):
     
     # Get available years
     all_years = sorted(set(row.get('Year') for row in net_profit_data if row.get('Year')), reverse=True)
+    
+    # Apply year filter if not 'all'
+    if selected_year != 'all':
+        try:
+            year_int = int(selected_year)
+            net_profit_data = [row for row in net_profit_data if row.get('Year') == year_int]
+            cac_data = [row for row in cac_data if row.get('Year') == year_int]
+        except (ValueError, TypeError):
+            pass  # Invalid year, show all data
+    
+    # Apply months filter if not 'all'
+    if selected_months != 'all':
+        try:
+            months_int = int(selected_months)
+            net_profit_data = net_profit_data[-months_int:] if len(net_profit_data) > months_int else net_profit_data
+            cac_data = cac_data[-months_int:] if len(cac_data) > months_int else cac_data
+        except (ValueError, TypeError):
+            pass  # Invalid months value, show all data
     
     # Prepare months labels
     months = [str(row.get('Month', '')) for row in net_profit_data]
@@ -387,7 +410,8 @@ def _transform_financial_health(df_dict):
     
     return {
         'available_years': all_years,
-        'selected_year': 'all',
+        'selected_year': selected_year,
+        'selected_months': selected_months,
         'revenue_labels': months,
         'revenue_datasets': [
             {
@@ -419,6 +443,7 @@ def _transform_financial_health(df_dict):
         'cac_rows': [[str(val) if pd.isna(val) else val for val in row.values()] for row in cac_data],
         **kpis
     }
+
 def _transform_cost_productivity(df):
     """
     Dashboard 5 – Cost & Productivity.
@@ -704,6 +729,10 @@ def generic_dashboard(request, dashboard_key, template_name):
         )
         selected_key = files[0]["key"]
 
+    # Get filter parameters for dashboard1
+    selected_year = request.GET.get('year', 'all')
+    selected_months = request.GET.get('months', '12')
+
     try:
         # Load Excel - check if transform needs multiple sheets
         transform = DASHBOARD_TRANSFORMS[dashboard_key]
@@ -711,10 +740,10 @@ def generic_dashboard(request, dashboard_key, template_name):
         # Dashboard 1 needs all sheets, others need default sheet
         if dashboard_key == "dashboard1":
             df = load_excel_from_key(selected_key, sheet_name=None)  # Load all sheets
+            data_context = transform(df, selected_year=selected_year, selected_months=selected_months)
         else:
             df = load_excel_from_key(selected_key)  # Load default sheet
-        
-        data_context = transform(df)
+            data_context = transform(df)
         
         # JSON serialize datasets for safe template rendering
         if 'datasets' in data_context:
