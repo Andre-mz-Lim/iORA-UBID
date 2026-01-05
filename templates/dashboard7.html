@@ -39,7 +39,8 @@
         </option>
         {% endfor %}
       </select>
-      <button type="submit" class="save-btn" style="padding:6px 12px;">Load</button>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
     </form>
     {% endif %}
 
@@ -124,32 +125,7 @@
       </div>
     </section>
 
-    <!-- Detail Data Table -->
-    <section style="background:white;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
-      <h3 style="margin-bottom:16px;">Detailed Data</h3>
-      <div style="overflow-x:auto;">
-        <table class="table" style="width:100%;border-collapse:collapse;font-size:13px;">
-          <thead>
-            <tr style="background:#f9fafb;">
-              {% for col in detail_columns %}
-              <th style="padding:10px;text-align:left;border-bottom:2px solid #e5e7eb;">
-                {{ col }}
-              </th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in detail_rows %}
-            <tr style="border-bottom:1px solid #f3f4f6;">
-              {% for value in row %}
-              <td style="padding:10px;">{{ value }}</td>
-              {% endfor %}
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    
 
   {% else %}
     <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
@@ -342,6 +318,22 @@
       }
     });
   }
+  // Download button handler
+  document.getElementById('download-btn').addEventListener('click', function(e) {
+    e.preventDefault();
+    const selectedFile = document.getElementById('file-select').value;
+    
+    if (!selectedFile) {
+      alert('Please select a file to download');
+      return;
+    }
+    
+    // Build download URL
+    const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+    
+    // Trigger download
+    window.location.href = downloadUrl;
+  });
 </script>
 {% endif %}
 {% endblock %}
