@@ -694,10 +694,307 @@ def _transform_sales_productivity(df):
         ]
     }
 
+def _transform_order_to_deliver(df, agg="month"):
+    """
+    Dashboard 2 – Order-to-Deliver Cycle.
+
+    Expected Excel columns (case/spacing doesn't matter):
+      - Order ID (optional)
+      - Purchase Order Date
+      - Shipment Delivery Date
+
+    We support flexible naming:
+      Purchase_Order_Date / PO_Date / Order_Date
+      Shipment_Delivery_Date / Delivery_Date / Ship_Date
+
+    agg: 'month' | 'quarter' | 'year'
+    """
+    import pandas as pd
+
+    # Normalise column names
+    df.columns = (
+        df.columns.str.strip()
+        .str.lower()
+        .str.replace(" ", "_")
+        .str.replace("-", "_")
+    )
+
+    # Try to find date columns
+    po_candidates = ["purchase_order_date", "po_date", "order_date"]
+    ship_candidates = ["shipment_delivery_date", "delivery_date", "ship_date"]
+
+    po_col = next((c for c in po_candidates if c in df.columns), None)
+    ship_col = next((c for c in ship_candidates if c in df.columns), None)
+
+    if not po_col or not ship_col:
+        raise ValueError(
+            "Dashboard 2 Excel must contain purchase order and shipment delivery columns "
+            "(e.g. 'Purchase Order Date' and 'Shipment Delivery Date')."
+        )
+
+    # Optional order id
+    order_id_col = None
+    for c in ["order_id", "sales_order_id", "po_number"]:
+        if c in df.columns:
+            order_id_col = c
+            break
+
+    # Parse dates
+    df[po_col] = pd.to_datetime(df[po_col])
+    df[ship_col] = pd.to_datetime(df[ship_col])
+
+    # Compute lead time in days
+    df["lead_time_days"] = (df[ship_col] - df[po_col]).dt.days
+    df["lead_time_days"] = df["lead_time_days"].fillna(0)
+
+    # Build base period by agg
+    if agg == "year":
+        df["period"] = df[po_col].dt.year.astype(str)
+    elif agg == "quarter":
+        df["period"] = df[po_col].dt.to_period("Q").astype(str)  # e.g. '2025Q1'
+    else:  # month
+        df["period"] = df[po_col].dt.to_period("M").astype(str)  # e.g. '2025-01'
+
+    grouped = df.groupby("period").agg(
+        avg_lead_time=("lead_time_days", "mean"),
+        order_count=("lead_time_days", "count"),
+    ).reset_index()
+
+    labels = grouped["period"].tolist()
+    lead_time_data = grouped["avg_lead_time"].round(1).tolist()
+    order_count_data = grouped["order_count"].tolist()
+
+    total_orders = int(df.shape[0]) if not df.empty else 0
+    overall_avg_lead_time = float(df["lead_time_days"].mean().round(1)) if not df.empty else 0.0
+
+    # Best / worst period by average lead time
+    fastest_period = "-"
+    slowest_period = "-"
+    if not grouped.empty:
+        fastest_row = grouped.loc[grouped["avg_lead_time"].idxmin()]
+        slowest_row = grouped.loc[grouped["avg_lead_time"].idxmax()]
+        fastest_period = f"{fastest_row['period']} ({fastest_row['avg_lead_time']:.1f} days)"
+        slowest_period = f"{slowest_row['period']} ({slowest_row['avg_lead_time']:.1f} days)"
+
+    # Detail table
+    detail_cols = []
+    if order_id_col:
+        detail_cols.append(order_id_col)
+    detail_cols.extend([po_col, ship_col, "lead_time_days"])
+
+    columns = [c for c in detail_cols]
+    rows = []
+    for _, row in df[columns].iterrows():
+        formatted_row = []
+        for col, val in row.items():
+            if isinstance(val, pd.Timestamp):
+                formatted_row.append(val.strftime("%Y-%m-%d"))
+            else:
+                formatted_row.append("" if pd.isna(val) else val)
+        rows.append(formatted_row)
+
+    return {
+        "labels": labels,
+        "lead_time_data": lead_time_data,
+        "order_count_data": order_count_data,
+        "total_orders": total_orders,
+        "overall_avg_lead_time": overall_avg_lead_time,
+        "fastest_period": fastest_period,
+        "slowest_period": slowest_period,
+        "columns": [c.replace("_", " ").title() for c in columns],
+        "rows": rows,
+        "selected_agg": agg,
+    }
+
+def _transform_demand_supply_matching(df, agg='month'):
+    """
+    Dashboard 4 – Demand-Supply Matching.
+
+    Excel must contain:
+      - Product SKU (or similar)
+      - Supply Quantity (or similar)
+      - Order Quantity (Demand) (or similar)
+      - A Date column (e.g. Date, Order Date, Shipment Delivery Date)
+
+    Returns keys used by dashboard4.html:
+      labels, demand_data, supply_data, gap_data, service_level_data,
+      total_demand, total_supply, overall_service_level, stockout_periods,
+      sku_columns, sku_rows, selected_agg
+    """
+    import pandas as pd
+    import numpy as np
+
+    if df is None or df.empty:
+        raise ValueError("Excel file is empty or could not be loaded.")
+
+    # --- Normalize column names ---
+    original_cols = list(df.columns)
+    lower_map = {c.lower().strip(): c for c in original_cols}
+
+    # product column
+    product_candidates = [
+        'product sku', 'sku', 'product_id', 'product'
+    ]
+    product_col = None
+    for key in product_candidates:
+        if key in lower_map:
+            product_col = lower_map[key]
+            break
+
+    # supply quantity column
+    supply_candidates = [
+        'supply quantity', 'product quantity', 'supply', 'supply_qty',
+        'supply qty'
+    ]
+    supply_col = None
+    for key in supply_candidates:
+        if key in lower_map:
+            supply_col = lower_map[key]
+            break
+
+    # demand / order quantity column
+    demand_candidates = [
+        'order quantity', 'demand quantity', 'order qty', 'order_qty',
+        'demand'
+    ]
+    demand_col = None
+    for key in demand_candidates:
+        if key in lower_map:
+            demand_col = lower_map[key]
+            break
+
+    # date column
+    date_candidates = [
+        'date', 'order date', 'purchase order date',
+        'shipment delivery date', 'shipment date'
+    ]
+    date_col = None
+    for key in date_candidates:
+        if key in lower_map:
+            date_col = lower_map[key]
+            break
+
+    if not product_col or not supply_col or not demand_col or not date_col:
+        raise ValueError(
+            "Dashboard 4 Excel must contain Product SKU, Supply Quantity, "
+            "Order Quantity and a Date column. Examples: 'Product SKU', "
+            "'Supply Quantity', 'Order Quantity', 'Date'."
+        )
+
+    # --- Clean + cast numeric columns ---
+    df = df.copy()
+
+    df[supply_col] = pd.to_numeric(df[supply_col], errors='coerce').fillna(0)
+    df[demand_col] = pd.to_numeric(df[demand_col], errors='coerce').fillna(0)
+
+    # --- Parse dates ---
+    df[date_col] = pd.to_datetime(df[date_col], errors='coerce')
+    df = df.dropna(subset=[date_col])
+    if df.empty:
+        raise ValueError("No valid dates found in the Date column.")
+
+    # --- Build period column based on agg ---
+    agg = (agg or 'month').lower()
+    if agg == 'year':
+        df['period'] = df[date_col].dt.strftime('%Y')
+    elif agg == 'quarter':
+        df['period'] = df[date_col].dt.to_period('Q').astype(str)  # e.g. '2024Q1'
+    else:  # default monthly
+        df['period'] = df[date_col].dt.strftime('%Y-%m')
+
+    # --- Aggregate by period across all SKUs ---
+    grp = df.groupby('period', as_index=False).agg(
+        total_demand=(demand_col, 'sum'),
+        total_supply=(supply_col, 'sum')
+    )
+
+    if grp.empty:
+        raise ValueError("No data available after aggregation.")
+
+    # service level per period
+    def period_service_level(row):
+        d = row['total_demand']
+        s = row['total_supply']
+        if d <= 0:
+            return 100.0  # no demand => treated as fully served
+        ratio = s / d
+        ratio = max(0.0, min(1.0, ratio))  # clip 0..1
+        return ratio * 100.0
+
+    grp['service_level'] = grp.apply(period_service_level, axis=1)
+    grp['gap'] = grp['total_supply'] - grp['total_demand']
+
+    labels = grp['period'].tolist()
+    demand_data = grp['total_demand'].round(0).astype(float).tolist()
+    supply_data = grp['total_supply'].round(0).astype(float).tolist()
+    gap_data = grp['gap'].round(0).astype(float).tolist()
+    service_level_data = grp['service_level'].round(1).astype(float).tolist()
+
+    # --- KPIs ---
+    total_demand_val = float(grp['total_demand'].sum())
+    total_supply_val = float(grp['total_supply'].sum())
+    overall_service_level_val = float(grp['service_level'].mean()) if len(grp) else 0.0
+
+    stockout_periods = grp.loc[
+        grp['total_supply'] < grp['total_demand'], 'period'
+    ].astype(str).tolist()
+
+    # --- SKU summary ---
+    sku_grp = df.groupby(product_col, as_index=False).agg(
+        Total_Demand=(demand_col, 'sum'),
+        Total_Supply=(supply_col, 'sum')
+    )
+
+    def sku_service_level_row(row):
+        d = row['Total_Demand']
+        s = row['Total_Supply']
+        if d <= 0:
+            return 100.0
+        ratio = s / d
+        ratio = max(0.0, min(1.0, ratio))
+        return ratio * 100.0
+
+    sku_grp['Service_Level_%'] = sku_grp.apply(sku_service_level_row, axis=1).round(1)
+
+    sku_columns = sku_grp.columns.tolist()
+    sku_rows = []
+    for _, r in sku_grp.iterrows():
+        row_vals = []
+        for col in sku_columns:
+            val = r[col]
+            if isinstance(val, (np.floating, float)):
+                # nice formatting for large numbers
+                if col in ['Total_Demand', 'Total_Supply']:
+                    row_vals.append(f"{val:,.0f}")
+                else:
+                    row_vals.append(round(float(val), 1))
+            else:
+                row_vals.append(str(val))
+        sku_rows.append(row_vals)
+
+    return {
+        "labels": labels,
+        "demand_data": demand_data,
+        "supply_data": supply_data,
+        "gap_data": gap_data,
+        "service_level_data": service_level_data,
+        "total_demand": f"{total_demand_val:,.0f}",
+        "total_supply": f"{total_supply_val:,.0f}",
+        "overall_service_level": f"{overall_service_level_val:.1f}",
+        "stockout_periods": stockout_periods,
+        "sku_columns": sku_columns,
+        "sku_rows": sku_rows,
+        "selected_agg": agg,
+    }
+
+
+
 # Register transforms AFTER all functions are defined
 DASHBOARD_TRANSFORMS = {
     "dashboard1": _transform_financial_health,
+    "dashboard2": _transform_order_to_deliver,
     "dashboard3": _transform_inventory_turnover,
+    "dashboard4": _transform_demand_supply_matching,
     "dashboard5": _transform_cost_productivity,
     "dashboard7": _transform_sales_productivity,
     # later: add other dashboards here
@@ -735,26 +1032,48 @@ def generic_dashboard(request, dashboard_key, template_name):
     selected_year = request.GET.get('year', 'all')
     selected_months = request.GET.get('months', '12')
 
+    # Filters
+    selected_year = request.GET.get('year', 'all')
+    selected_months = request.GET.get('months', '12')
+    selected_agg = request.GET.get('agg', 'month')  # month | quarter | year
+
+    # Order ID search for dashboard 2
+    order_search = ""
+    if dashboard_key == "dashboard2":
+        order_search = request.GET.get("order_id", "").strip()
+
     try:
-        # Load Excel - check if transform needs multiple sheets
         transform = DASHBOARD_TRANSFORMS[dashboard_key]
-        
-        # Dashboard 1 needs all sheets, others need default sheet
+
         if dashboard_key == "dashboard1":
-            df = load_excel_from_key(selected_key, sheet_name=None)  # Load all sheets
-            data_context = transform(df, selected_year=selected_year, selected_months=selected_months)
+            # Load all sheets for financial health
+            df_dict = load_excel_from_key(selected_key, sheet_name=None)
+            data_context = transform(
+                df_dict,
+                selected_year=selected_year,
+                selected_months=selected_months
+            )
+
+        elif dashboard_key in ("dashboard2", "dashboard4"):
+            # Single sheet, but with aggregation mode
+            df = load_excel_from_key(selected_key)
+            data_context = transform(df, agg=selected_agg)
+            # make sure template knows which agg is active
+            data_context.setdefault("selected_agg", selected_agg)
+
         else:
-            df = load_excel_from_key(selected_key)  # Load default sheet
+            # Default: one sheet, no special filters
+            df = load_excel_from_key(selected_key)
             data_context = transform(df)
-        
-        # JSON serialize datasets for safe template rendering
+
+        # JSON serialize generic "datasets" if present
         if 'datasets' in data_context:
             data_context['datasets'] = json.dumps(data_context['datasets'])
-        
+
         # JSON serialize revenue_datasets for dashboard1
         if 'revenue_datasets' in data_context:
             data_context['revenue_datasets'] = json.dumps(data_context['revenue_datasets'])
-        
+
     except ValueError as e:
         messages.error(request, f"Dashboard error: {e}")
         return render(
@@ -780,16 +1099,35 @@ def generic_dashboard(request, dashboard_key, template_name):
                 "dashboard_key": dashboard_key,
             },
         )
+    
+    # Apply Order ID search only for Dashboard 2
+    if dashboard_key == "dashboard2":
+        all_rows = data_context.get("rows", []) or []
+        filtered_rows = all_rows
+
+        if order_search:
+            # assume first column is Order ID; adjust index if needed
+            search_lower = order_search.lower()
+            filtered_rows = [
+                row for row in all_rows
+                if search_lower in str(row[0]).lower()
+            ]
+
+        data_context["order_search"] = order_search
+        data_context["rows"] = filtered_rows
 
     context = {
         "has_data": True,
         "files": files,
         "selected_key": selected_key,
         "dashboard_key": dashboard_key,
+        # also expose filters for templates if needed
+        "selected_year": selected_year,
+        "selected_months": selected_months,
+        "selected_agg": selected_agg,
         **data_context,
     }
     return render(request, template_name, context)
-
 
 # ==================== Protected Views ====================
 
@@ -817,7 +1155,7 @@ def dashboard1(request):
 def dashboard2(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 2", "dashboard2")
-    return render(request, 'dashboard2.html')
+    return generic_dashboard(request, "dashboard2", "dashboard2.html")
 
 
 @token_required()
@@ -832,7 +1170,7 @@ def dashboard3(request):
 def dashboard4(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 4", "dashboard4")
-    return render(request, 'dashboard4.html')
+    return generic_dashboard(request, "dashboard4", "dashboard4.html")
 
 
 @token_required()
