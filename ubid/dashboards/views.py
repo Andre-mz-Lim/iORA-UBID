@@ -447,14 +447,12 @@ def _transform_financial_health(df_dict, selected_year='all', selected_months='1
 def _transform_cost_productivity(df):
     """
     Dashboard 5 – Cost & Productivity.
-
     Excel must contain columns that normalize to:
       - department
-      - period
+      - period (or year + month)
       - total_salaries
       - total_revenue
     """
-
     # Normalize column names
     df.columns = (
         df.columns.str.strip()
@@ -462,13 +460,13 @@ def _transform_cost_productivity(df):
         .str.replace(" ", "_")
         .str.replace("-", "_")
     )
-
+    
     # Flexible column mapping
     column_mapping = {}
     for col in df.columns:
         if col in ['department', 'dept', 'division', 'team']:
             column_mapping[col] = 'department'
-        elif col in ['period', 'time_period', 'date', 'month']:
+        elif col in ['period', 'time_period', 'date']:
             column_mapping[col] = 'period'
         elif col in ['total_salaries', 'salaries', 'salary', 'total_salary', 'payroll']:
             column_mapping[col] = 'total_salaries'
@@ -476,7 +474,11 @@ def _transform_cost_productivity(df):
             column_mapping[col] = 'total_revenue'
     
     df = df.rename(columns=column_mapping)
-
+    
+    # Check if we have 'period' column, if not but have 'year' and 'month', create it
+    if 'period' not in df.columns and 'year' in df.columns and 'month' in df.columns:
+        df['period'] = df['month'].astype(str) + ' ' + df['year'].astype(str)
+    
     required = ["department", "period", "total_salaries", "total_revenue"]
     missing = [c for c in required if c not in df.columns]
     if missing:
@@ -484,9 +486,9 @@ def _transform_cost_productivity(df):
         raise ValueError(
             f"Missing required columns: {', '.join(missing)}. "
             f"Found columns: {', '.join(existing_cols)}. "
-            f"Please ensure your Excel has: Department, Period, Total Salaries, Total Revenue"
+            f"Please ensure your Excel has: Department, Period (or Year + Month), Total Salaries, Total Revenue"
         )
-
+    
     # Calculate metrics
     df["revenue_per_dollar"] = df["total_revenue"] / df["total_salaries"]
     df["labor_cost_percent"] = (df["total_salaries"] / df["total_revenue"]) * 100
@@ -494,7 +496,7 @@ def _transform_cost_productivity(df):
     # Handle division by zero or inf values
     df["revenue_per_dollar"] = df["revenue_per_dollar"].replace([float('inf'), float('-inf')], 0)
     df["labor_cost_percent"] = df["labor_cost_percent"].replace([float('inf'), float('-inf')], 0)
-
+    
     # Get unique departments and periods for charts
     departments = df["department"].unique().tolist()
     periods = df["period"].astype(str).unique().tolist()
@@ -511,7 +513,7 @@ def _transform_cost_productivity(df):
             str(val) if pd.isna(val) else (float(val) if isinstance(val, (int, float)) else str(val))
             for val in row[columns]
         ])
-
+    
     # Prepare data for multiple chart types
     # 1. Revenue per Dollar by Department (latest period)
     latest_period = df["period"].max()
@@ -525,7 +527,7 @@ def _transform_cost_productivity(df):
         "total_revenue": "sum",
         "total_salaries": "sum"
     }).reset_index()
-
+    
     return {
         "departments": departments,
         "periods": periods,
@@ -545,9 +547,9 @@ def _transform_cost_productivity(df):
         "dept_salaries": dept_summary["total_salaries"].round(2).tolist(),
         
         "rows": rows,
-        "columns": display_columns,  # Changed: use display_columns instead
+        "columns": display_columns,
     }
-
+    
 def _transform_sales_productivity(df):
     """
     Dashboard 7 – Sales Productivity & Efficiency (with Heatmaps)
