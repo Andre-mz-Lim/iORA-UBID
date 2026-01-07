@@ -59,6 +59,23 @@
     </form>
     {% endif %}
 
+    <!--<div style="display: background; align-items: center; margin-bottom: 16px;">
+      <label for="year-filter" style="font-weight:500;margin-left:20px;">Year:</label>
+      <select id="year-filter" name="year" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+      
+      <label for="months-filter" style="font-weight:500;">View:</label>
+      <select id="months-filter" name="months" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+        <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
+        <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
+        <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
+      </select>
+    </div> -->
+
     <!-- Summary Cards -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
       <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
