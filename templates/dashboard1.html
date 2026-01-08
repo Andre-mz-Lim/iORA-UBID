@@ -41,10 +41,13 @@
       </select>
       <button type="submit" class="save-btn" id="load-btn">Load</button>
       <button type="button" class="button" id="download-btn">Download</button>
-    
-      
-      <label for="year-filter" style="font-weight:500;margin-left:20px;">Year:</label>
-      <select id="year-filter" name="year" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+    </form>
+    {% endif %}
+
+    <!-- Time Filters -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
         <option value="all">All Years</option>
         {% for year in available_years %}
         <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
@@ -52,13 +55,15 @@
       </select>
       
       <label for="months-filter" style="font-weight:500;">View:</label>
-      <select id="months-filter" name="months" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+      <select id="months-filter" name="months" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
         <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
         <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
         <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
       </select>
+      
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
     </form>
-    {% endif %}
 
     <!-- KPI Cards -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 24px;">
