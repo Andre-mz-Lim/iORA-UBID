@@ -147,6 +147,8 @@ AWS_S3_ENDPOINT_URL = os.getenv('AWS_S3_ENDPOINT_URL') or None
 AWS_QUERYSTRING_AUTH = False
 AWS_DEFAULT_ACL = 'public-read'
 AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'max-age=86400'}
+AWS_SES_REGION_NAME = os.getenv('AWS_SES_REGION_NAME') or None
+AWS_SES_FROM_EMAIL = os.getenv('AWS_SES_FROM_EMAIL') or None
 
 if AWS_STORAGE_BUCKET_NAME:
     DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
