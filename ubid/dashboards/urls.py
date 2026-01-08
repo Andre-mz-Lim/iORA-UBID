@@ -24,10 +24,10 @@ urlpatterns = [
         'upload-dashboard-file/',
         views.upload_dashboard_file,
         name='upload_dashboard_file',
+
+        
     ),
-    
-    # Download endpoint - CORRECTED NAME
-    path('dashboard/download/', views.download_dashboard_file, name='download_dashboard_file'),
+    path('download-dashboard-file/', views.download_dashboard_file, name='download_dashboard_file'),
 
     path("profile/", views.profile, name="profile"),
     
@@ -40,4 +40,7 @@ urlpatterns = [
     path("dashboard6/", views.dashboard6, name="dashboard6"),
     path("dashboard7/", views.dashboard7, name="dashboard7"),
     path("dashboard8/", views.dashboard8, name="dashboard8"),
+
+
+
 ]

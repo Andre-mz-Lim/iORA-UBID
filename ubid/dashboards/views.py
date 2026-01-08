@@ -1522,3 +1522,4 @@ def download_dashboard_file(request):
         logger.exception(f"Unexpected error downloading file {file_key}: {str(e)}")
         messages.error(request, f'Unexpected error downloading file: {str(e)}')
         return redirect('dashboard1')
+

@@ -35,6 +35,7 @@ urlpatterns = [
     path('dashboard7/', views.dashboard7, name='dashboard7'),
     path('dashboard8/', views.dashboard8, name='dashboard8'),
     path('profile/', views.profile, name='profile'),
+
 ]
 
 # Serve media files during development
