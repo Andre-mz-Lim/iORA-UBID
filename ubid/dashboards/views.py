@@ -506,7 +506,7 @@ def _transform_financial_health(df_dict, selected_year='all', selected_months='1
         **kpis
     }
 
-def _transform_cost_productivity(df):
+def _transform_cost_productivity(df, selected_year='all', selected_months='12'):
     """
     Dashboard 5 – Cost & Productivity.
     Excel must contain columns that normalize to:
@@ -514,7 +514,14 @@ def _transform_cost_productivity(df):
       - period (or year + month)
       - total_salaries
       - total_revenue
+      
+    Args:
+        df: DataFrame with cost and productivity data
+        selected_year: Filter by year ('all' or specific year)
+        selected_months: Number of recent months to show ('all', '6', or '12')
     """
+    import pandas as pd
+    
     # Normalize column names
     df.columns = (
         df.columns.str.strip()
@@ -541,6 +548,17 @@ def _transform_cost_productivity(df):
     if 'period' not in df.columns and 'year' in df.columns and 'month' in df.columns:
         df['period'] = df['month'].astype(str) + ' ' + df['year'].astype(str)
     
+    # Extract year for filtering if not already present
+    if 'year' not in df.columns and 'period' in df.columns:
+        # Try to extract year from period string
+        try:
+            df['year'] = df['period'].astype(str).str.extract(r'(\d{4})')[0].astype('Int64')
+        except:
+            df['year'] = None
+    else:
+        # Ensure year is numeric
+        df['year'] = pd.to_numeric(df['year'], errors='coerce').astype('Int64')
+    
     required = ["department", "period", "total_salaries", "total_revenue"]
     missing = [c for c in required if c not in df.columns]
     if missing:
@@ -550,6 +568,33 @@ def _transform_cost_productivity(df):
             f"Found columns: {', '.join(existing_cols)}. "
             f"Please ensure your Excel has: Department, Period (or Year + Month), Total Salaries, Total Revenue"
         )
+    
+    # Get available years for filter
+    if 'year' in df.columns and df['year'].notna().any():
+        available_years = sorted(df['year'].dropna().unique().tolist(), reverse=True)
+    else:
+        available_years = []
+    
+    # Apply year filter if not 'all'
+    if selected_year != 'all' and 'year' in df.columns:
+        try:
+            year_int = int(selected_year)
+            df = df[df['year'] == year_int]
+        except (ValueError, TypeError):
+            pass  # Invalid year, show all data
+    
+    # Apply months filter if not 'all'
+    if selected_months != 'all':
+        try:
+            months_int = int(selected_months)
+            # Get unique periods sorted by date
+            unique_periods = df['period'].unique()
+            if len(unique_periods) > months_int:
+                # Get the last N months
+                last_periods = unique_periods[-months_int:]
+                df = df[df['period'].isin(last_periods)]
+        except (ValueError, TypeError):
+            pass  # Invalid months value, show all data
     
     # Calculate metrics
     df["revenue_per_dollar"] = df["total_revenue"] / df["total_salaries"]
@@ -610,8 +655,12 @@ def _transform_cost_productivity(df):
         
         "rows": rows,
         "columns": display_columns,
+        "available_years": available_years,
+        "selected_year": selected_year,
+        "selected_months": selected_months,
     }
-    
+
+
 def _transform_sales_productivity(df):
     """
     Dashboard 7 – Sales Productivity & Efficiency (with Heatmaps)
@@ -1257,6 +1306,15 @@ def generic_dashboard(request, dashboard_key, template_name):
             data_context = transform(df, agg=selected_agg, selected_year=selected_year)
             data_context.setdefault("selected_agg", selected_agg)
             data_context.setdefault("selected_year", selected_year)
+
+        elif dashboard_key == "dashboard5":
+            # Single sheet, with year and months filter (like dashboard1 and dashboard3)
+            df = load_excel_from_key(selected_key)
+            data_context = transform(
+                df,
+                selected_year=selected_year,
+                selected_months=selected_months
+            )
 
         else:
             # Default: one sheet, no special filters
