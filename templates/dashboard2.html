@@ -30,7 +30,7 @@
 
     {% if user.is_authenticated and user.role == 'admin' %}
     <form method="get"
-          style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
       <label for="file-select" style="font-weight:500;">Dataset:</label>
       <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;min-width:220px;">
         {% for f in files %}
@@ -39,18 +39,35 @@
         </option>
         {% endfor %}
       </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
 
-      <label for="agg" style="font-weight:500;margin-left:16px;">Time period:</label>
-      <select id="agg" name="agg" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+    <!-- Time Filters (Available to all users) -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="agg" style="font-weight:500;">Time period:</label>
+      <select id="agg" name="agg" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
         <option value="month" {% if selected_agg == 'month' %}selected{% endif %}>Monthly</option>
         <option value="quarter" {% if selected_agg == 'quarter' %}selected{% endif %}>Quarterly</option>
         <option value="year" {% if selected_agg == 'year' %}selected{% endif %}>Yearly</option>
       </select>
 
-      <button type="submit" class="save-btn" id="load-btn" style="margin-left:auto;">Apply</button>
-      <button type="button" class="button" id="download-btn">Download</button>
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+      <!-- Preserve order search if exists -->
+      {% if order_search %}
+      <input type="hidden" name="order_id" value="{{ order_search }}">
+      {% endif %}
     </form>
-    {% endif %}
 
     <!-- KPI Cards -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
@@ -81,70 +98,68 @@
       <canvas id="otdChart" height="90"></canvas>
     </div>
 
-    <!-- Detail Table (Order ID, dates, lead time) -->
-        <!-- Order Lookup (Search by Order ID) -->
-        <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
-          <h2 style="margin-bottom:8px;">Order Lookup</h2>
-    
-          <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
-            <!-- keep currently selected dataset and agg when searching -->
-            <input type="hidden" name="file" value="{{ selected_key }}">
-            <input type="hidden" name="agg" value="{{ selected_agg }}">
-    
-            <label for="order_id" style="font-size:0.9rem;color:#374151;font-weight:500;">Order ID:</label>
-            <input
-              type="text"
-              id="order_id"
-              name="order_id"
-              value="{{ order_search }}"
-              placeholder="Enter full or partial Order ID"
-              style="padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;min-width:220px;font-size:0.9rem;"
-            />
-            <button type="submit" class="save-btn" style="padding:8px 16px;border-radius:6px;border:none;cursor:pointer;">
-              Search
-            </button>
-          </form>
-    
-          {% if order_search %}
-            <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
-              Showing results for <strong>"{{ order_search }}"</strong> – {{ rows|length }} order(s) found.
-            </p>
-          {% else %}
-            <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
-              Enter an Order ID above to view specific order details.
-            </p>
-          {% endif %}
-    
-          {% if order_search and rows %}
-  <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
-    <thead>
-      <tr>
-        {% for col in columns %}
-        <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
-          {{ col }}
-        </th>
-        {% endfor %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-      <tr>
-        {% for cell in row %}
-        <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
-          {{ cell }}
-        </td>
-        {% endfor %}
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% elif order_search %}
-  <p style="font-size:0.9rem;color:#b91c1c;margin-top:6px;">
-    No orders found matching "{{ order_search }}".
-  </p>
-{% endif %}
-        </div>
-    
+    <!-- Order Lookup (Search by Order ID) -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
+      <h2 style="margin-bottom:8px;">Order Lookup</h2>
+
+      <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
+        <!-- keep currently selected dataset and agg when searching -->
+        <input type="hidden" name="file" value="{{ selected_key }}">
+        <input type="hidden" name="agg" value="{{ selected_agg }}">
+
+        <label for="order_id" style="font-size:0.9rem;color:#374151;font-weight:500;">Order ID:</label>
+        <input
+          type="text"
+          id="order_id"
+          name="order_id"
+          value="{{ order_search }}"
+          placeholder="Enter full or partial Order ID"
+          style="padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;min-width:220px;font-size:0.9rem;"
+        />
+        <button type="submit" class="save-btn" style="padding:8px 16px;border-radius:6px;border:none;cursor:pointer;">
+          Search
+        </button>
+      </form>
+
+      {% if order_search %}
+        <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
+          Showing results for <strong>"{{ order_search }}"</strong> – {{ rows|length }} order(s) found.
+        </p>
+      {% else %}
+        <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
+          Enter an Order ID above to view specific order details.
+        </p>
+      {% endif %}
+
+      {% if order_search and rows %}
+        <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
+          <thead>
+            <tr>
+              {% for col in columns %}
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
+                {{ col }}
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              {% for cell in row %}
+              <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
+                {{ cell }}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% elif order_search %}
+        <p style="font-size:0.9rem;color:#b91c1c;margin-top:6px;">
+          No orders found matching "{{ order_search }}".
+        </p>
+      {% endif %}
+    </div>
 
   {% else %}
     <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
@@ -214,16 +229,28 @@
     }
   });
 
-  // Download button handler
-  document.getElementById('download-btn')?.addEventListener('click', function(e) {
-    e.preventDefault();
-    const selectedFile = document.getElementById('file-select').value;
-    if (!selectedFile) {
-      alert('Please select a file to download');
-      return;
-    }
-    const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
-    window.location.href = downloadUrl;
+  // Download button handler (only if admin controls exist)
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      if (!selectedFile) {
+        alert('Please select a file to download');
+        return;
+      }
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Auto-submit when filters change
+  document.getElementById('year-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+
+  document.getElementById('agg').addEventListener('change', function() {
+    this.closest('form').submit();
   });
 </script>
 {% endif %}

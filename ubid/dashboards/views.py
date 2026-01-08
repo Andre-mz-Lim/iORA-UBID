@@ -694,20 +694,22 @@ def _transform_sales_productivity(df):
         ]
     }
 
-def _transform_order_to_deliver(df, agg="month"):
+
+def _transform_order_to_deliver(df, agg="month", selected_year='all'):
     """
     Dashboard 2 – Order-to-Deliver Cycle.
 
     Expected Excel columns (case/spacing doesn't matter):
       - Order ID (optional)
+      - Year (required)
+      - Month (required - can be month name like "January" or number like 1)
       - Purchase Order Date
       - Shipment Delivery Date
 
-    We support flexible naming:
-      Purchase_Order_Date / PO_Date / Order_Date
-      Shipment_Delivery_Date / Delivery_Date / Ship_Date
-
-    agg: 'month' | 'quarter' | 'year'
+    Args:
+        df: DataFrame with order data
+        agg: 'month' | 'quarter' | 'year'
+        selected_year: 'all' or specific year (e.g., '2024')
     """
     import pandas as pd
 
@@ -718,6 +720,13 @@ def _transform_order_to_deliver(df, agg="month"):
         .str.replace(" ", "_")
         .str.replace("-", "_")
     )
+
+    # Check for Year and Month columns
+    if 'year' not in df.columns or 'month' not in df.columns:
+        raise ValueError(
+            "Dashboard 2 Excel must contain 'Year' and 'Month' columns. "
+            "Please ensure your Excel file has these columns."
+        )
 
     # Try to find date columns
     po_candidates = ["purchase_order_date", "po_date", "order_date"]
@@ -740,27 +749,116 @@ def _transform_order_to_deliver(df, agg="month"):
             break
 
     # Parse dates
-    df[po_col] = pd.to_datetime(df[po_col])
-    df[ship_col] = pd.to_datetime(df[ship_col])
+    df[po_col] = pd.to_datetime(df[po_col], errors='coerce')
+    df[ship_col] = pd.to_datetime(df[ship_col], errors='coerce')
+    
+    # Remove rows with invalid dates
+    df = df.dropna(subset=[po_col, ship_col])
+
+    # Ensure Year is integer
+    df['year'] = pd.to_numeric(df['year'], errors='coerce').astype('Int64')
+    df = df.dropna(subset=['year'])
+    
+    # Convert month names to numbers for processing
+    month_mapping = {
+        'january': 1, 'jan': 1,
+        'february': 2, 'feb': 2,
+        'march': 3, 'mar': 3,
+        'april': 4, 'apr': 4,
+        'may': 5,
+        'june': 6, 'jun': 6,
+        'july': 7, 'jul': 7,
+        'august': 8, 'aug': 8,
+        'september': 9, 'sep': 9, 'sept': 9,
+        'october': 10, 'oct': 10,
+        'november': 11, 'nov': 11,
+        'december': 12, 'dec': 12
+    }
+    
+    # Try to convert month to number (handles both month names and numbers)
+    def convert_month(month_val):
+        if pd.isna(month_val):
+            return None
+        # Try as number first
+        try:
+            month_num = int(month_val)
+            if 1 <= month_num <= 12:
+                return month_num
+        except (ValueError, TypeError):
+            pass
+        # Try as month name
+        month_str = str(month_val).lower().strip()
+        return month_mapping.get(month_str, None)
+    
+    df['month_num'] = df['month'].apply(convert_month)
+    df = df.dropna(subset=['month_num'])
+    df['month_num'] = df['month_num'].astype(int)
+
+    # Get available years for filter
+    available_years = sorted(df['year'].unique().tolist(), reverse=True)
+
+    # Apply year filter if not 'all'
+    if selected_year != 'all':
+        try:
+            year_int = int(selected_year)
+            df = df[df['year'] == year_int]
+        except (ValueError, TypeError):
+            pass  # Invalid year, show all data
 
     # Compute lead time in days
     df["lead_time_days"] = (df[ship_col] - df[po_col]).dt.days
     df["lead_time_days"] = df["lead_time_days"].fillna(0)
 
-    # Build base period by agg
+    # Build period string for display based on agg
     if agg == "year":
-        df["period"] = df[po_col].dt.year.astype(str)
+        df["period"] = df['year'].astype(str)
     elif agg == "quarter":
-        df["period"] = df[po_col].dt.to_period("Q").astype(str)  # e.g. '2025Q1'
+        # Calculate quarter from month number
+        df["quarter"] = ((df['month_num'] - 1) // 3 + 1).astype(int)
+        df["period"] = df['year'].astype(str) + "Q" + df['quarter'].astype(str)
     else:  # month
-        df["period"] = df[po_col].dt.to_period("M").astype(str)  # e.g. '2025-01'
+        # Create YYYY-MM format for proper sorting
+        df["period"] = (
+            df['year'].astype(str) + "-" + 
+            df['month_num'].astype(str).str.zfill(2)
+        )
+        # Create a display month that shows the month name
+        month_names = {
+            1: 'January', 2: 'February', 3: 'March', 4: 'April',
+            5: 'May', 6: 'June', 7: 'July', 8: 'August',
+            9: 'September', 10: 'October', 11: 'November', 12: 'December'
+        }
+        df["display_month"] = df['month_num'].map(month_names)
+        df["display_period"] = df['year'].astype(str) + " " + df["display_month"]
 
-    grouped = df.groupby("period").agg(
-        avg_lead_time=("lead_time_days", "mean"),
-        order_count=("lead_time_days", "count"),
-    ).reset_index()
+    # Group by period
+    if agg == "month":
+        # Group by period for sorting, but we'll display with month names
+        grouped = df.groupby(["period", "display_period"]).agg(
+            avg_lead_time=("lead_time_days", "mean"),
+            order_count=("lead_time_days", "count"),
+        ).reset_index()
+        grouped = grouped.sort_values("period")
+        # Use display_period for labels
+        labels = grouped["display_period"].tolist()
+    else:
+        grouped = df.groupby("period").agg(
+            avg_lead_time=("lead_time_days", "mean"),
+            order_count=("lead_time_days", "count"),
+        ).reset_index()
+        
+        # Sort periods chronologically
+        if agg == "quarter":
+            # Extract year and quarter for sorting
+            grouped['sort_year'] = grouped['period'].str[:4].astype(int)
+            grouped['sort_quarter'] = grouped['period'].str[-1].astype(int)
+            grouped = grouped.sort_values(['sort_year', 'sort_quarter'])
+            grouped = grouped.drop(['sort_year', 'sort_quarter'], axis=1)
+        else:  # year
+            grouped = grouped.sort_values("period")
+        
+        labels = grouped["period"].tolist()
 
-    labels = grouped["period"].tolist()
     lead_time_data = grouped["avg_lead_time"].round(1).tolist()
     order_count_data = grouped["order_count"].tolist()
 
@@ -773,14 +871,18 @@ def _transform_order_to_deliver(df, agg="month"):
     if not grouped.empty:
         fastest_row = grouped.loc[grouped["avg_lead_time"].idxmin()]
         slowest_row = grouped.loc[grouped["avg_lead_time"].idxmax()]
-        fastest_period = f"{fastest_row['period']} ({fastest_row['avg_lead_time']:.1f} days)"
-        slowest_period = f"{slowest_row['period']} ({slowest_row['avg_lead_time']:.1f} days)"
+        if agg == "month":
+            fastest_period = f"{fastest_row['display_period']} ({fastest_row['avg_lead_time']:.1f} days)"
+            slowest_period = f"{slowest_row['display_period']} ({slowest_row['avg_lead_time']:.1f} days)"
+        else:
+            fastest_period = f"{fastest_row['period']} ({fastest_row['avg_lead_time']:.1f} days)"
+            slowest_period = f"{slowest_row['period']} ({slowest_row['avg_lead_time']:.1f} days)"
 
-    # Detail table
+    # Detail table - include Year and Month columns (with original month values)
     detail_cols = []
     if order_id_col:
         detail_cols.append(order_id_col)
-    detail_cols.extend([po_col, ship_col, "lead_time_days"])
+    detail_cols.extend(['year', 'month', po_col, ship_col, "lead_time_days"])
 
     columns = [c for c in detail_cols]
     rows = []
@@ -789,8 +891,10 @@ def _transform_order_to_deliver(df, agg="month"):
         for col, val in row.items():
             if isinstance(val, pd.Timestamp):
                 formatted_row.append(val.strftime("%Y-%m-%d"))
+            elif pd.isna(val):
+                formatted_row.append("")
             else:
-                formatted_row.append("" if pd.isna(val) else val)
+                formatted_row.append(val)
         rows.append(formatted_row)
 
     return {
@@ -804,9 +908,12 @@ def _transform_order_to_deliver(df, agg="month"):
         "columns": [c.replace("_", " ").title() for c in columns],
         "rows": rows,
         "selected_agg": agg,
+        "available_years": available_years,
+        "selected_year": selected_year,
     }
 
-def _transform_demand_supply_matching(df, agg='month'):
+
+def _transform_demand_supply_matching(df, agg='month', selected_year='all'):
     """
     Dashboard 4 – Demand-Supply Matching.
 
@@ -819,7 +926,7 @@ def _transform_demand_supply_matching(df, agg='month'):
     Returns keys used by dashboard4.html:
       labels, demand_data, supply_data, gap_data, service_level_data,
       total_demand, total_supply, overall_service_level, stockout_periods,
-      sku_columns, sku_rows, selected_agg
+      sku_columns, sku_rows, selected_agg, available_years, selected_year
     """
     import pandas as pd
     import numpy as np
@@ -892,6 +999,20 @@ def _transform_demand_supply_matching(df, agg='month'):
     df = df.dropna(subset=[date_col])
     if df.empty:
         raise ValueError("No valid dates found in the Date column.")
+
+    # Extract year for filtering
+    df['year'] = df[date_col].dt.year
+    
+    # Get available years
+    available_years = sorted(df['year'].unique().tolist(), reverse=True)
+    
+    # Apply year filter if not 'all'
+    if selected_year != 'all':
+        try:
+            year_int = int(selected_year)
+            df = df[df['year'] == year_int]
+        except (ValueError, TypeError):
+            pass
 
     # --- Build period column based on agg ---
     agg = (agg or 'month').lower()
@@ -985,8 +1106,9 @@ def _transform_demand_supply_matching(df, agg='month'):
         "sku_columns": sku_columns,
         "sku_rows": sku_rows,
         "selected_agg": agg,
+        "available_years": available_years,
+        "selected_year": selected_year,
     }
-
 
 
 # Register transforms AFTER all functions are defined
@@ -997,11 +1119,10 @@ DASHBOARD_TRANSFORMS = {
     "dashboard4": _transform_demand_supply_matching,
     "dashboard5": _transform_cost_productivity,
     "dashboard7": _transform_sales_productivity,
-    # later: add other dashboards here
 }
 
 
-# ==================== Generic dashboard view ====================
+# ==================== CORRECTED Generic dashboard view (KEEP ONLY THIS ONE) ====================
 
 @token_required()
 def generic_dashboard(request, dashboard_key, template_name):
@@ -1028,11 +1149,7 @@ def generic_dashboard(request, dashboard_key, template_name):
         )
         selected_key = files[0]["key"]
 
-    # Get filter parameters for dashboard1
-    selected_year = request.GET.get('year', 'all')
-    selected_months = request.GET.get('months', '12')
-
-    # Filters
+    # Get filter parameters
     selected_year = request.GET.get('year', 'all')
     selected_months = request.GET.get('months', '12')
     selected_agg = request.GET.get('agg', 'month')  # month | quarter | year
@@ -1054,12 +1171,21 @@ def generic_dashboard(request, dashboard_key, template_name):
                 selected_months=selected_months
             )
 
-        elif dashboard_key in ("dashboard2", "dashboard4"):
-            # Single sheet, but with aggregation mode
+        elif dashboard_key == "dashboard2":
+            # Single sheet, with aggregation mode AND year filter
             df = load_excel_from_key(selected_key)
-            data_context = transform(df, agg=selected_agg)
-            # make sure template knows which agg is active
+            data_context = transform(df, agg=selected_agg, selected_year=selected_year)
+            # Ensure these are in the context
             data_context.setdefault("selected_agg", selected_agg)
+            data_context.setdefault("selected_year", selected_year)
+            # available_years should already be in data_context from transform
+
+        elif dashboard_key == "dashboard4":
+            # Single sheet, with aggregation mode AND year filter
+            df = load_excel_from_key(selected_key)
+            data_context = transform(df, agg=selected_agg, selected_year=selected_year)
+            data_context.setdefault("selected_agg", selected_agg)
+            data_context.setdefault("selected_year", selected_year)
 
         else:
             # Default: one sheet, no special filters
@@ -1116,18 +1242,21 @@ def generic_dashboard(request, dashboard_key, template_name):
         data_context["order_search"] = order_search
         data_context["rows"] = filtered_rows
 
+    # Build final context - IMPORTANT: Merge data_context first, then override with specific values
     context = {
         "has_data": True,
         "files": files,
         "selected_key": selected_key,
         "dashboard_key": dashboard_key,
-        # also expose filters for templates if needed
+        **data_context,  # This includes available_years from the transform
+        # Override with explicit filter values to ensure they're present
         "selected_year": selected_year,
         "selected_months": selected_months,
         "selected_agg": selected_agg,
-        **data_context,
     }
+    
     return render(request, template_name, context)
+
 
 # ==================== Protected Views ====================
 
@@ -1522,4 +1651,3 @@ def download_dashboard_file(request):
         logger.exception(f"Unexpected error downloading file {file_key}: {str(e)}")
         messages.error(request, f'Unexpected error downloading file: {str(e)}')
         return redirect('dashboard1')
-
