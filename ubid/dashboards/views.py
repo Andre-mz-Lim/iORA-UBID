@@ -241,16 +241,22 @@ def _add_recent_dashboard(request, name, url_name):
 
 # ==================== Dashboard transformers ====================
 
-def _transform_inventory_turnover(df):
+def _transform_inventory_turnover(df, selected_year='all', selected_months='12'):
     """
     Dashboard 3 – Inventory Turnover.
 
     Excel must contain columns that normalize to:
-      - period
+      - period (or year + month)
       - cogs
       - beginning_inventory
       - ending_inventory
+      
+    Args:
+        df: DataFrame with inventory data
+        selected_year: Filter by year ('all' or specific year)
+        selected_months: Number of recent months to show ('all', '6', or '12')
     """
+    import pandas as pd
 
     # Normalize column names
     df.columns = (
@@ -259,10 +265,63 @@ def _transform_inventory_turnover(df):
         .str.replace(" ", "_")
     )
 
-    required = ["period", "cogs", "beginning_inventory", "ending_inventory"]
+    # Check for required columns
+    required = ["cogs", "beginning_inventory", "ending_inventory"]
+    
+    # Check if we have period column OR year + month columns
+    has_period = "period" in df.columns
+    has_year_month = "year" in df.columns and "month" in df.columns
+    
+    if not has_period and not has_year_month:
+        raise ValueError(
+            "Excel must contain either 'Period' column OR both 'Year' and 'Month' columns"
+        )
+    
     missing = [c for c in required if c not in df.columns]
     if missing:
         raise ValueError(f"Missing required columns in Excel: {', '.join(missing)}")
+
+    # If we have year and month columns, create period and extract year
+    if has_year_month:
+        df['year'] = pd.to_numeric(df['year'], errors='coerce').astype('Int64')
+        
+        # Convert month to string if it's a number
+        df['month'] = df['month'].astype(str)
+        
+        # Create period column (e.g., "January 2024" or "2024-01")
+        df['period'] = df['month'].astype(str) + ' ' + df['year'].astype(str)
+    else:
+        # Try to extract year from period column
+        # Assuming period is in format like "2024-01", "Jan 2024", "January 2024", etc.
+        try:
+            # Try to extract year from period string
+            df['year'] = df['period'].astype(str).str.extract(r'(\d{4})')[0].astype('Int64')
+        except:
+            # If extraction fails, set year to None
+            df['year'] = None
+
+    # Get available years for filter
+    if 'year' in df.columns and df['year'].notna().any():
+        available_years = sorted(df['year'].dropna().unique().tolist(), reverse=True)
+    else:
+        available_years = []
+
+    # Apply year filter if not 'all'
+    if selected_year != 'all' and 'year' in df.columns:
+        try:
+            year_int = int(selected_year)
+            df = df[df['year'] == year_int]
+        except (ValueError, TypeError):
+            pass  # Invalid year, show all data
+
+    # Apply months filter if not 'all'
+    if selected_months != 'all':
+        try:
+            months_int = int(selected_months)
+            if len(df) > months_int:
+                df = df.tail(months_int)
+        except (ValueError, TypeError):
+            pass  # Invalid months value, show all data
 
     # Calculate metrics
     df["average_inventory"] = (df["beginning_inventory"] + df["ending_inventory"]) / 2
@@ -299,6 +358,9 @@ def _transform_inventory_turnover(df):
         ],
         "rows": rows,
         "columns": columns,
+        "available_years": available_years,
+        "selected_year": selected_year,
+        "selected_months": selected_months,
     }
 
 
@@ -1179,6 +1241,15 @@ def generic_dashboard(request, dashboard_key, template_name):
             data_context.setdefault("selected_agg", selected_agg)
             data_context.setdefault("selected_year", selected_year)
             # available_years should already be in data_context from transform
+
+        elif dashboard_key == "dashboard3":
+            # Single sheet, with year and months filter (like dashboard1)
+            df = load_excel_from_key(selected_key)
+            data_context = transform(
+                df,
+                selected_year=selected_year,
+                selected_months=selected_months
+            )
 
         elif dashboard_key == "dashboard4":
             # Single sheet, with aggregation mode AND year filter
