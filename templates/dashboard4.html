@@ -30,7 +30,7 @@
 
     {% if user.is_authenticated and user.role == 'admin' %}
     <form method="get"
-          style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
       <label for="file-select" style="font-weight:500;">Dataset:</label>
       <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;min-width:220px;">
         {% for f in files %}
@@ -39,18 +39,31 @@
         </option>
         {% endfor %}
       </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
 
-      <label for="agg" style="font-weight:500;margin-left:16px;">Time period:</label>
-      <select id="agg" name="agg" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+    <!-- Time Filters (Available to all users) -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="agg" style="font-weight:500;">Time period:</label>
+      <select id="agg" name="agg" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
         <option value="month" {% if selected_agg == 'month' %}selected{% endif %}>Monthly</option>
         <option value="quarter" {% if selected_agg == 'quarter' %}selected{% endif %}>Quarterly</option>
         <option value="year" {% if selected_agg == 'year' %}selected{% endif %}>Yearly</option>
       </select>
 
-      <button type="submit" class="save-btn" id="load-btn" style="margin-left:auto;">Apply</button>
-      <button type="button" class="button" id="download-btn">Download</button>
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
     </form>
-    {% endif %}
 
     <!-- KPI Cards -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
@@ -237,16 +250,28 @@
     }
   });
 
-  // Download button handler
-  document.getElementById('download-btn')?.addEventListener('click', function(e) {
-    e.preventDefault();
-    const selectedFile = document.getElementById('file-select').value;
-    if (!selectedFile) {
-      alert('Please select a file to download');
-      return;
-    }
-    const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
-    window.location.href = downloadUrl;
+  // Download button handler (only if admin controls exist)
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      if (!selectedFile) {
+        alert('Please select a file to download');
+        return;
+      }
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Auto-submit when filters change
+  document.getElementById('year-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+
+  document.getElementById('agg').addEventListener('change', function() {
+    this.closest('form').submit();
   });
 </script>
 {% endif %}
