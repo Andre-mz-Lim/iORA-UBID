@@ -661,13 +661,18 @@ def _transform_cost_productivity(df, selected_year='all', selected_months='12'):
     }
 
 
-def _transform_sales_productivity(df):
+def _transform_sales_productivity(df, selected_year='all', selected_months='12'):
     """
     Dashboard 7 – Sales Productivity & Efficiency (with Heatmaps)
     
     Excel must contain columns:
       - Date, Outlet_ID, Outlet_Name, Square_Feet, Employee_Count, 
         Total_Sales, Transaction_Count, Operating_Days
+        
+    Args:
+        df: DataFrame with sales productivity data
+        selected_year: Filter by year ('all' or specific year)
+        selected_months: Number of recent months to show ('all', '6', or '12')
     """
     import pandas as pd
     
@@ -691,11 +696,36 @@ def _transform_sales_productivity(df):
     df['Sales_per_Employee'] = df['Sales_per_Employee'].replace([float('inf'), float('-inf')], 0)
     df['Avg_Txn_per_Day'] = df['Avg_Txn_per_Day'].replace([float('inf'), float('-inf')], 0)
     
-    # Convert Date to datetime and extract period
+    # Convert Date to datetime and extract period and year
     df['Date'] = pd.to_datetime(df['Date'])
     df['Period'] = df['Date'].dt.strftime('%Y-%m')
+    df['Year'] = df['Date'].dt.year
     
-    # Get unique outlets and periods
+    # Get available years for filter
+    available_years = sorted(df['Year'].unique().tolist(), reverse=True)
+    
+    # Apply year filter if not 'all'
+    if selected_year != 'all':
+        try:
+            year_int = int(selected_year)
+            df = df[df['Year'] == year_int]
+        except (ValueError, TypeError):
+            pass  # Invalid year, show all data
+    
+    # Apply months filter if not 'all'
+    if selected_months != 'all':
+        try:
+            months_int = int(selected_months)
+            # Get unique periods sorted
+            unique_periods = sorted(df['Period'].unique())
+            if len(unique_periods) > months_int:
+                # Get the last N months
+                last_periods = unique_periods[-months_int:]
+                df = df[df['Period'].isin(last_periods)]
+        except (ValueError, TypeError):
+            pass  # Invalid months value, show all data
+    
+    # Get unique outlets and periods (after filtering)
     outlets = sorted(df['Outlet_Name'].unique().tolist())
     periods = sorted(df['Period'].unique().tolist())
     
@@ -743,9 +773,10 @@ def _transform_sales_productivity(df):
     # Find top performer
     top_outlet_sqft = outlets[0] if outlets else "N/A"
     if len(sales_sqft_matrix) > 0:
-        avg_by_outlet = [sum(row) / len(row) for row in sales_sqft_matrix]
-        top_idx = avg_by_outlet.index(max(avg_by_outlet))
-        top_outlet_sqft = outlets[top_idx]
+        avg_by_outlet = [sum(row) / len(row) if len(row) > 0 else 0 for row in sales_sqft_matrix]
+        if avg_by_outlet:
+            top_idx = avg_by_outlet.index(max(avg_by_outlet))
+            top_outlet_sqft = outlets[top_idx]
     
     # Monthly totals for trend chart
     monthly_data = df.groupby('Period').agg({
@@ -802,7 +833,12 @@ def _transform_sales_productivity(df):
                 for col, val in zip(df.columns, row)
             ]
             for row in df.values
-        ]
+        ],
+        
+        # Filter values
+        'available_years': available_years,
+        'selected_year': selected_year,
+        'selected_months': selected_months,
     }
 
 
@@ -1309,6 +1345,15 @@ def generic_dashboard(request, dashboard_key, template_name):
 
         elif dashboard_key == "dashboard5":
             # Single sheet, with year and months filter (like dashboard1 and dashboard3)
+            df = load_excel_from_key(selected_key)
+            data_context = transform(
+                df,
+                selected_year=selected_year,
+                selected_months=selected_months
+            )
+
+        elif dashboard_key == "dashboard7":
+            # Single sheet, with year and months filter (like dashboard1, 3, and 5)
             df = load_excel_from_key(selected_key)
             data_context = transform(
                 df,

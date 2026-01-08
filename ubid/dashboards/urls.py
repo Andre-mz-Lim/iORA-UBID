@@ -29,6 +29,8 @@ urlpatterns = [
     ),
     path('download-dashboard-file/', views.download_dashboard_file, name='download_dashboard_file'),
 
+
+    # User profile
     path("profile/", views.profile, name="profile"),
     
     # Dashboard URLs

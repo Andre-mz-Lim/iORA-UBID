@@ -44,6 +44,27 @@
     </form>
     {% endif %}
 
+    <!-- Time Filters (Available to all users) -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+      
+      <label for="months-filter" style="font-weight:500;">View:</label>
+      <select id="months-filter" name="months" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
+        <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
+        <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
+      </select>
+
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+    </form>
+
     <!-- KPI Cards -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
       <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
@@ -318,21 +339,34 @@
       }
     });
   }
-  // Download button handler
-  document.getElementById('download-btn').addEventListener('click', function(e) {
-    e.preventDefault();
-    const selectedFile = document.getElementById('file-select').value;
-    
-    if (!selectedFile) {
-      alert('Please select a file to download');
-      return;
-    }
-    
-    // Build download URL
-    const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
-    
-    // Trigger download
-    window.location.href = downloadUrl;
+
+  // Download button handler (only if admin controls exist)
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      
+      if (!selectedFile) {
+        alert('Please select a file to download');
+        return;
+      }
+      
+      // Build download URL
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      
+      // Trigger download
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Auto-submit when filters change
+  document.getElementById('year-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+
+  document.getElementById('months-filter').addEventListener('change', function() {
+    this.closest('form').submit();
   });
 </script>
 {% endif %}
