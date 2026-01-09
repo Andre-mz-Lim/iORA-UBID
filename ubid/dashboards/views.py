@@ -23,6 +23,7 @@ from botocore.exceptions import ClientError
 import os
 
 import pandas as pd
+import numpy as np
 import json
 from .services import list_dashboard_files, load_excel_from_key
 
@@ -1159,7 +1160,7 @@ def _transform_demand_supply_matching(df, agg='month', selected_year='all'):
             year_int = int(selected_year)
             df = df[df['year'] == year_int]
         except (ValueError, TypeError):
-            pass
+            pass  # Invalid year, show all data
 
     # --- Build period column based on agg ---
     agg = (agg or 'month').lower()
@@ -1258,6 +1259,511 @@ def _transform_demand_supply_matching(df, agg='month', selected_year='all'):
     }
 
 
+def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
+    """
+    Dashboard 8 – Core / Executive HR (revised formulas)
+
+    This replaces previous logic with clearer, vectorized calculations:
+    - Defines a period_start and period_end based on selected_year and selected_half
+    - Computes headcount at period start and end (vectorized) and uses their mean as average headcount
+    - Counts separations (term dates) that fall within the period for turnover
+    - Sums absence days for employees who were active at any point during the period
+    - Keeps hires/left monthly series generation unchanged (but ensures chronological ordering)
+    
+    Args:
+        selected_half: '1' for H1 (Jan-Jun), '2' for H2 (Jul-Dec), 'all' for full year
+    """
+
+    if df is None or df.empty:
+        raise ValueError("Excel file is empty or could not be loaded.")
+
+    # Normalize column names and keep original mapping
+    original_cols = list(df.columns)
+    norm_map = {c.lower().strip().replace(' ', '_').replace('-', '_'): c for c in original_cols}
+
+    def find_col(candidates):
+        for key in candidates:
+            if key in norm_map:
+                return norm_map[key]
+        return None
+
+    emp_col = find_col(['employee_id', 'emp_id', 'staff_id', 'id', 'employee'])
+    hire_col = find_col(['hire_date', 'date_hired', 'hiredate', 'start_date', 'joining_date'])
+    term_col = find_col(['termination_date', 'term_date', 'left_date', 'end_date', 'exit_date'])
+    age_col = find_col(['age'])
+    dob_col = find_col(['dob', 'date_of_birth', 'birth_date'])
+    salary_col = find_col(['salary', 'annual_salary', 'total_salary', 'monthly_salary'])
+    status_col = find_col(['status', 'employment_status', 'active'])
+    absence_col = find_col(['absence_days', 'absences', 'sick_days', 'absent_days'])
+
+    df = df.copy()
+
+    # Parse dates
+    if hire_col and hire_col in df.columns:
+        df[hire_col] = pd.to_datetime(df[hire_col], errors='coerce')
+    else:
+        df[hire_col] = pd.NaT
+
+    if term_col and term_col in df.columns:
+        df[term_col] = pd.to_datetime(df[term_col], errors='coerce')
+    else:
+        df[term_col] = pd.NaT
+
+    if dob_col and dob_col in df.columns:
+        df[dob_col] = pd.to_datetime(df[dob_col], errors='coerce')
+
+    # Note: Age computation is deferred until period_end is determined
+    # to calculate age as of the filtered period end date
+    today = pd.Timestamp.now().normalize()
+    if age_col and age_col in df.columns:
+        df[age_col] = pd.to_numeric(df[age_col], errors='coerce')
+        use_dob_for_age = False
+    elif dob_col and dob_col in df.columns:
+        # Will compute age later relative to period_end
+        use_dob_for_age = True
+    else:
+        age_col = None
+        use_dob_for_age = False
+
+    # Salary as numeric
+    if salary_col and salary_col in df.columns:
+        df[salary_col] = pd.to_numeric(df[salary_col], errors='coerce').fillna(0)
+    else:
+        df['__salary_missing'] = 0
+        salary_col = '__salary_missing'
+
+    # Absence days
+    if absence_col and absence_col in df.columns:
+        df[absence_col] = pd.to_numeric(df[absence_col], errors='coerce').fillna(0)
+    else:
+        df['__absence_missing'] = 0
+        absence_col = '__absence_missing'
+
+    # Determine available years from hire/term dates
+    years = set()
+    for c in (hire_col, term_col):
+        if c in df.columns:
+            years.update([int(y) for y in pd.to_datetime(df[c], errors='coerce').dt.year.dropna().unique()])
+    available_years = sorted(list(years), reverse=True)
+
+    # normalize selected filters
+    selected_year = selected_year or 'all'
+    selected_half = selected_half or 'all'
+
+    # Build hires/left monthly series
+    hires = []
+    lefts = []
+    if hire_col in df.columns:
+        hires = df[hire_col].dropna().dt.to_period('M').astype(str).tolist()
+    if term_col in df.columns:
+        lefts = df[term_col].dropna().dt.to_period('M').astype(str).tolist()
+
+    all_months = sorted(set(hires + lefts))
+
+    # Filter months by selected_year if provided
+    if selected_year != 'all':
+        try:
+            yr = int(selected_year)
+            all_months = sorted([m for m in all_months if m.startswith(str(yr))])
+        except Exception:
+            pass
+    
+    # Further filter by selected_half if provided
+    if selected_half != 'all' and selected_year != 'all':
+        try:
+            half = int(selected_half)
+            if half == 1:
+                # H1: January to June (months 01-06)
+                all_months = sorted([m for m in all_months if any(f'-{str(i).zfill(2)}' in m for i in range(1, 7))])
+            elif half == 2:
+                # H2: July to December (months 07-12)
+                all_months = sorted([m for m in all_months if any(f'-{str(i).zfill(2)}' in m for i in range(7, 13))])
+        except Exception:
+            pass
+
+    hired_counts = [sum(1 for x in hires if x == m) for m in all_months]
+    left_counts = [sum(1 for x in lefts if x == m) for m in all_months]
+
+    # Determine period start/end for rate calculations
+    # Default ref_date = latest term or hire, else today
+    candidate_dates = []
+    if hire_col in df.columns:
+        candidate_dates.extend(df[hire_col].dropna().tolist())
+    if term_col in df.columns:
+        candidate_dates.extend(df[term_col].dropna().tolist())
+    
+    # Get the actual data date range
+    data_start = min(candidate_dates) if candidate_dates else today
+    data_end = max(candidate_dates) if candidate_dates else today
+
+    # Define period_end and period_start based on year and half filters
+    # Logic: 
+    # - If year is selected, constrain to that year (but not beyond actual data)
+    # - If half is also selected, constrain to that specific half (H1: Jan-Jun, H2: Jul-Dec)
+    # - Otherwise show all data
+    
+    if selected_year != 'all':
+        try:
+            yr = int(selected_year)
+            
+            if selected_half != 'all':
+                # Both year and half selected - show specific half
+                half_num = int(selected_half)
+                if half_num == 1:
+                    # H1: January to June
+                    half_start = pd.Timestamp(year=yr, month=1, day=1)
+                    half_end = pd.Timestamp(year=yr, month=6, day=30)
+                elif half_num == 2:
+                    # H2: July to December
+                    half_start = pd.Timestamp(year=yr, month=7, day=1)
+                    half_end = pd.Timestamp(year=yr, month=12, day=31)
+                else:
+                    # Invalid half, fall back to full year
+                    half_start = pd.Timestamp(year=yr, month=1, day=1)
+                    half_end = pd.Timestamp(year=yr, month=12, day=31)
+                
+                # Constrain to actual data range
+                period_start = max(half_start, data_start)
+                period_end = min(half_end, data_end)
+            else:
+                # Only year selected - show entire year
+                year_start = pd.Timestamp(year=yr, month=1, day=1)
+                year_end = pd.Timestamp(year=yr, month=12, day=31)
+                
+                # Constrain to actual data range within the year
+                period_end = min(year_end, data_end)
+                period_start = max(year_start, data_start)
+        except Exception:
+            # If year/half parsing fails, fall back to using all data
+            period_start = data_start
+            period_end = data_end
+    else:
+        # No year filter - use entire data range (half filter ignored without year)
+        period_start = data_start
+        period_end = data_end
+
+    # Ensure period_end is end of month for consistent calculations
+    period_end = pd.to_datetime(period_end)
+    period_end = (period_end + pd.offsets.MonthEnd(0))
+
+    # Vectorized active checks
+    h = df[hire_col] if hire_col in df.columns else pd.Series(pd.NaT, index=df.index)
+    t = df[term_col] if term_col in df.columns else pd.Series(pd.NaT, index=df.index)
+
+    # Active at specific date
+    def active_at_date(date):
+        cond = h.notna() & (h <= date) & (~t.notna() | (t > date))
+        return cond
+
+    # Headcount at beginning and end of period
+    head_start = int(active_at_date(period_start).sum())
+    head_end = int(active_at_date(period_end).sum())
+
+    headcount = head_end
+
+    # Average headcount for turnover calculation
+    # Standard HR formula: (Beginning Headcount + Ending Headcount) / 2
+    avg_headcount = (head_start + head_end) / 2 if (head_start + head_end) > 0 else 0
+
+    # Turnover: number of separations (term dates) within the period
+    if term_col in df.columns:
+        term_in_period = df[term_col].dropna()
+        num_left = int(((term_in_period >= period_start) & (term_in_period <= period_end)).sum())
+    else:
+        num_left = 0
+
+    # Turnover Rate = (Number of Separations / Average Headcount) × 100
+    turnover_rate = round((num_left / avg_headcount) * 100, 1) if avg_headcount > 0 else 0.0
+
+    # Absenteeism rate: sum of absence days for employees active during the period
+    # Employee considered active during period if hire <= period_end and (term is na or term >= period_start)
+    active_during = (h.notna() & (h <= period_end)) & (~t.notna() | (t >= period_start))
+    total_absence_days = float(df.loc[active_during, absence_col].sum()) if absence_col in df.columns else 0.0
+
+    # Calculate available working days: count of employees active during period × working days in period
+    # Standard HR formula: Absenteeism Rate = (Total Absence Days / Total Available Working Days) × 100
+    num_employees_active = int(active_during.sum())
+    months_in_period = ((period_end.year - period_start.year) * 12 + (period_end.month - period_start.month) + 1)
+    working_days_in_period = months_in_period * 22  # Approximate: 22 working days per month
+    total_available_working_days = num_employees_active * working_days_in_period
+    absenteeism_rate = round((total_absence_days / total_available_working_days) * 100, 2) if total_available_working_days > 0 else 0.0
+
+    # Average age for active employees at period_end
+    # If we need to compute age from DOB, do it now relative to period_end
+    if use_dob_for_age and dob_col and dob_col in df.columns:
+        df['__computed_age'] = ((period_end - df[dob_col]).dt.days / 365.25).apply(lambda x: int(x) if pd.notna(x) else None)
+        age_col = '__computed_age'
+    
+    if age_col and age_col in df.columns:
+        ages = df.loc[active_at_date(period_end), age_col].dropna().astype(float)
+        average_age = round(float(ages.mean()), 1) if not ages.empty else None
+    else:
+        average_age = None
+
+    # Total salary for active employees at period_end
+    total_salary = float(df.loc[active_at_date(period_end), salary_col].sum())
+
+    # Prepare table columns and rows
+    table_columns = []
+    table_rows = []
+    display_cols = [emp_col, hire_col, term_col, age_col, salary_col, status_col, absence_col]
+    for col in display_cols:
+        if col and col in df.columns and col not in table_columns:
+            table_columns.append(col)
+
+    for _, r in df.iterrows():
+        row_vals = []
+        for c in table_columns:
+            v = r.get(c)
+            if isinstance(v, (pd.Timestamp,)) and pd.notna(v):
+                row_vals.append(pd.to_datetime(v).strftime('%Y-%m-%d'))
+            elif pd.isna(v):
+                row_vals.append('')
+            else:
+                row_vals.append(str(v))
+        table_rows.append(row_vals)
+
+    return {
+        'headcount': int(headcount),
+        'average_age': average_age,
+        'total_salary': total_salary,
+        'turnover_rate': turnover_rate,
+        'absenteeism_rate': absenteeism_rate,
+        'hired_labels': all_months,
+        'hired_data': hired_counts,
+        'left_labels': all_months,
+        'left_data': left_counts,
+        'columns': [c.replace('_',' ').title() for c in table_columns],
+        'rows': table_rows,
+        'available_years': available_years,
+        'selected_year': selected_year,
+        'selected_half': selected_half,
+    }
+
+
+def _transform_marketing(df, selected_year='all', selected_months='12'):
+    """
+    Dashboard 6 – Marketing Campaign Performance
+    
+    Excel must contain columns:
+      - Campaign_Name (or Campaign_ID)
+      - Channel (Email, Google Ads, Meta, LinkedIn, Events, etc.)
+      - Campaign_Objective (Awareness / Leads / Sales)
+      - Start_Date
+      - End_Date
+      - Impressions
+      - Clicks
+      - Conversions (leads, sign-ups, purchases)
+      
+    Calculated metrics:
+      - CTR (Click-Through Rate) = (Clicks / Impressions) × 100
+      - Conversion_Rate = (Conversions / Clicks) × 100
+      
+    Args:
+        df: DataFrame with marketing campaign data
+        selected_year: Filter by year ('all' or specific year)
+        selected_months: Number of recent months to show ('all', '6', or '12')
+    """
+    
+    # Normalize column names
+    df.columns = df.columns.str.strip().str.replace(' ', '_')
+    
+    # Check for required columns with flexible naming
+    column_mapping = {}
+    for col in df.columns:
+        col_lower = col.lower()
+        if col_lower in ['campaign_name', 'campaign', 'campaign_id', 'name']:
+            column_mapping[col] = 'Campaign_Name'
+        elif col_lower in ['channel', 'marketing_channel', 'source']:
+            column_mapping[col] = 'Channel'
+        elif col_lower in ['campaign_objective', 'objective', 'goal', 'type']:
+            column_mapping[col] = 'Campaign_Objective'
+        elif col_lower in ['start_date', 'startdate', 'launch_date']:
+            column_mapping[col] = 'Start_Date'
+        elif col_lower in ['end_date', 'enddate', 'completion_date']:
+            column_mapping[col] = 'End_Date'
+        elif col_lower in ['impressions', 'views', 'reach']:
+            column_mapping[col] = 'Impressions'
+        elif col_lower in ['clicks', 'click_count']:
+            column_mapping[col] = 'Clicks'
+        elif col_lower in ['conversions', 'leads', 'signups', 'purchases']:
+            column_mapping[col] = 'Conversions'
+    
+    df = df.rename(columns=column_mapping)
+    
+    required_cols = ['Campaign_Name', 'Channel', 'Campaign_Objective', 'Start_Date', 
+                     'End_Date', 'Impressions', 'Clicks', 'Conversions']
+    
+    missing = [col for col in required_cols if col not in df.columns]
+    if missing:
+        existing_cols = list(df.columns)
+        raise ValueError(
+            f"Missing required columns: {', '.join(missing)}. "
+            f"Found columns: {', '.join(existing_cols)}. "
+            f"Please ensure your Excel has: Campaign Name, Channel, Campaign Objective, "
+            f"Start Date, End Date, Impressions, Clicks, Conversions"
+        )
+    
+    # Convert dates to datetime
+    df['Start_Date'] = pd.to_datetime(df['Start_Date'], errors='coerce')
+    df['End_Date'] = pd.to_datetime(df['End_Date'], errors='coerce')
+    
+    # Remove rows with invalid dates
+    df = df.dropna(subset=['Start_Date', 'End_Date'])
+    
+    # Extract year and month for filtering
+    df['Year'] = df['Start_Date'].dt.year
+    df['Month'] = df['Start_Date'].dt.strftime('%Y-%m')
+    
+    # Convert numeric columns
+    numeric_cols = ['Impressions', 'Clicks', 'Conversions']
+    for col in numeric_cols:
+        df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
+    
+    # Calculate metrics
+    df['CTR'] = ((df['Clicks'] / df['Impressions']) * 100).replace([float('inf'), float('-inf')], 0).fillna(0)
+    df['Conversion_Rate'] = ((df['Conversions'] / df['Clicks']) * 100).replace([float('inf'), float('-inf')], 0).fillna(0)
+    
+    # Get available years for filter
+    available_years = sorted(df['Year'].unique().tolist(), reverse=True)
+    
+    # Apply year filter if not 'all'
+    if selected_year != 'all':
+        try:
+            year_int = int(selected_year)
+            df = df[df['Year'] == year_int]
+        except (ValueError, TypeError):
+            pass  # Invalid year, show all data
+    
+    # Apply months filter if not 'all'
+    if selected_months != 'all':
+        try:
+            months_int = int(selected_months)
+            # Get unique months sorted
+            unique_months = sorted(df['Month'].unique())
+            if len(unique_months) > months_int:
+                # Get the last N months
+                last_months = unique_months[-months_int:]
+                df = df[df['Month'].isin(last_months)]
+        except (ValueError, TypeError):
+            pass  # Invalid months value, show all data
+    
+    # Calculate KPIs
+    total_impressions = int(df['Impressions'].sum())
+    total_clicks = int(df['Clicks'].sum())
+    total_conversions = int(df['Conversions'].sum())
+    overall_ctr = (total_clicks / total_impressions * 100) if total_impressions > 0 else 0
+    overall_conversion_rate = (total_conversions / total_clicks * 100) if total_clicks > 0 else 0
+    total_campaigns = len(df)
+    
+    # Performance by channel
+    channel_summary = df.groupby('Channel').agg({
+        'Impressions': 'sum',
+        'Clicks': 'sum',
+        'Conversions': 'sum'
+    }).reset_index()
+    
+    channel_summary['CTR'] = ((channel_summary['Clicks'] / channel_summary['Impressions']) * 100).round(2)
+    channel_summary['Conversion_Rate'] = ((channel_summary['Conversions'] / channel_summary['Clicks']) * 100).round(2)
+    channel_summary = channel_summary.sort_values('Conversions', ascending=False)
+    
+    # Performance by objective
+    objective_summary = df.groupby('Campaign_Objective').agg({
+        'Impressions': 'sum',
+        'Clicks': 'sum',
+        'Conversions': 'sum'
+    }).reset_index()
+    
+    objective_summary['CTR'] = ((objective_summary['Clicks'] / objective_summary['Impressions']) * 100).round(2)
+    objective_summary['Conversion_Rate'] = ((objective_summary['Conversions'] / objective_summary['Clicks']) * 100).round(2)
+    
+    # Monthly trend
+    monthly_data = df.groupby('Month').agg({
+        'Impressions': 'sum',
+        'Clicks': 'sum',
+        'Conversions': 'sum'
+    }).reset_index()
+    monthly_data = monthly_data.sort_values('Month')
+    
+    # Top performing campaigns
+    top_campaigns = df.nlargest(5, 'Conversions')[['Campaign_Name', 'Channel', 'Conversions', 'CTR', 'Conversion_Rate']]
+    
+    # Find best performing channel and objective
+    best_channel = channel_summary.iloc[0]['Channel'] if not channel_summary.empty else 'N/A'
+    best_objective = objective_summary.nlargest(1, 'Conversions').iloc[0]['Campaign_Objective'] if not objective_summary.empty else 'N/A'
+    
+    # Prepare table data
+    display_columns = ['Campaign_Name', 'Channel', 'Campaign_Objective', 'Start_Date', 
+                       'End_Date', 'Impressions', 'Clicks', 'CTR', 'Conversions', 'Conversion_Rate']
+    
+    rows = []
+    for _, row in df[display_columns].iterrows():
+        formatted_row = []
+        for col, val in row.items():
+            if isinstance(val, pd.Timestamp):
+                formatted_row.append(val.strftime('%Y-%m-%d'))
+            elif col in ['CTR', 'Conversion_Rate']:
+                formatted_row.append(f"{val:.2f}%")
+            elif col in ['Impressions', 'Clicks', 'Conversions']:
+                formatted_row.append(f"{int(val):,}")
+            elif pd.isna(val):
+                formatted_row.append("")
+            else:
+                formatted_row.append(str(val))
+        rows.append(formatted_row)
+    
+    return {
+        # KPI Cards
+        'total_impressions': f"{total_impressions:,}",
+        'total_clicks': f"{total_clicks:,}",
+        'total_conversions': f"{total_conversions:,}",
+        'overall_ctr': f"{overall_ctr:.2f}%",
+        'overall_conversion_rate': f"{overall_conversion_rate:.2f}%",
+        'total_campaigns': total_campaigns,
+        'best_channel': best_channel,
+        'best_objective': best_objective,
+        
+        # Channel Performance Chart
+        'channel_labels': channel_summary['Channel'].tolist(),
+        'channel_impressions': channel_summary['Impressions'].tolist(),
+        'channel_clicks': channel_summary['Clicks'].tolist(),
+        'channel_conversions': channel_summary['Conversions'].tolist(),
+        'channel_ctr': channel_summary['CTR'].tolist(),
+        
+        # Objective Performance Chart
+        'objective_labels': objective_summary['Campaign_Objective'].tolist(),
+        'objective_conversions': objective_summary['Conversions'].tolist(),
+        'objective_ctr': objective_summary['CTR'].tolist(),
+        
+        # Monthly Trend Chart
+        'monthly_labels': monthly_data['Month'].tolist(),
+        'monthly_impressions': monthly_data['Impressions'].tolist(),
+        'monthly_clicks': monthly_data['Clicks'].tolist(),
+        'monthly_conversions': monthly_data['Conversions'].tolist(),
+        
+        # Top Campaigns Table
+        'top_campaigns_data': [
+            {
+                'name': row['Campaign_Name'],
+                'channel': row['Channel'],
+                'conversions': f"{int(row['Conversions']):,}",
+                'ctr': f"{row['CTR']:.2f}%",
+                'conversion_rate': f"{row['Conversion_Rate']:.2f}%"
+            }
+            for _, row in top_campaigns.iterrows()
+        ],
+        
+        # Detail Table
+        'columns': [col.replace('_', ' ') for col in display_columns],
+        'rows': rows,
+        
+        # Filter values
+        'available_years': available_years,
+        'selected_year': selected_year,
+        'selected_months': selected_months,
+    }
+
+
 # Register transforms AFTER all functions are defined
 DASHBOARD_TRANSFORMS = {
     "dashboard1": _transform_financial_health,
@@ -1265,7 +1771,9 @@ DASHBOARD_TRANSFORMS = {
     "dashboard3": _transform_inventory_turnover,
     "dashboard4": _transform_demand_supply_matching,
     "dashboard5": _transform_cost_productivity,
+    "dashboard6": _transform_marketing,
     "dashboard7": _transform_sales_productivity,
+    "dashboard8": _transform_hr_core_executive,
 }
 
 
@@ -1299,6 +1807,7 @@ def generic_dashboard(request, dashboard_key, template_name):
     # Get filter parameters
     selected_year = request.GET.get('year', 'all')
     selected_months = request.GET.get('months', '12')
+    selected_half = request.GET.get('half', 'all')  # For dashboard8 - half-year filter (H1/H2)
     selected_agg = request.GET.get('agg', 'month')  # month | quarter | year
 
     # Order ID search for dashboard 2
@@ -1352,6 +1861,15 @@ def generic_dashboard(request, dashboard_key, template_name):
                 selected_months=selected_months
             )
 
+        elif dashboard_key == "dashboard6":
+            # Single sheet, with year and months filter (Marketing dashboard)
+            df = load_excel_from_key(selected_key)
+            data_context = transform(
+                df,
+                selected_year=selected_year,
+                selected_months=selected_months
+            )
+
         elif dashboard_key == "dashboard7":
             # Single sheet, with year and months filter (like dashboard1, 3, and 5)
             df = load_excel_from_key(selected_key)
@@ -1359,6 +1877,15 @@ def generic_dashboard(request, dashboard_key, template_name):
                 df,
                 selected_year=selected_year,
                 selected_months=selected_months
+            )
+
+        elif dashboard_key == "dashboard8":
+            # Single sheet (HR core/executive), apply year and half filters
+            df = load_excel_from_key(selected_key)
+            data_context = transform(
+                df,
+                selected_year=selected_year,
+                selected_half=selected_half
             )
 
         else:
@@ -1486,8 +2013,8 @@ def dashboard5(request):
 @token_required()
 def dashboard6(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 6", "dashboard6")
-    return render(request, 'dashboard6.html')
+    _add_recent_dashboard(request, "Marketing", "dashboard6")
+    return generic_dashboard(request, "dashboard6", "dashboard6.html")
 
 
 @token_required()
@@ -1501,7 +2028,7 @@ def dashboard7(request):
 def dashboard8(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Dashboard 8", "dashboard8")
-    return render(request, 'dashboard8.html')
+    return generic_dashboard(request, "dashboard8", 'dashboard8.html')
 
 
 @token_required()

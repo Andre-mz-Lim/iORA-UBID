@@ -1,57 +1,244 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Dashboard 3 -
-iORA{% endblock %} {% block content %}
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Core / Executive HR - iORA{% endblock %}
+
+{% block content %}
 <div class="page-label">
-    <p>Dashboard 8</p>
-  </div>
-
-<div class="chart-container">
-  <h3>Sales Chart</h3>
-  <canvas id="salesChart"></canvas>
+  <p>Core / Executive HR</p>
 </div>
-{% endblock %} {% block extra_scripts %}
-<script>
-  const { createApp } = Vue;
 
-  createApp({
-    data() {
-      return {
-        userName: "Adi",
-        currentPage: "home",
-        charts: {},
-      };
+<div class="content-main">
+  {% if messages %}
+  <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+    {% for message in messages %}
+    <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                {% if message.tags == 'error' %}
+                  background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% elif message.tags == 'success' %}
+                  background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'warning' %}
+                  background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_data %}
+
+    {% if user.is_authenticated and user.role == 'admin' %}
+    <form method="get"
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <label for="file-select" style="font-weight:500;">Dataset:</label>
+      <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;min-width:300px;">
+        {% for f in files %}
+        <option value="{{ f.key }}" {% if f.key == selected_key %}selected{% endif %}>
+          {{ f.name }} ({{ f.last_modified|date:"Y-m-d H:i" }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
+
+    <!-- Time Filters -->
+    <form method="get" id="filter-form" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="half-filter" style="font-weight:500;">Period:</label>
+      <select id="half-filter" name="half" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;" {% if selected_year == 'all' %}disabled{% endif %}>
+        <option value="all">Full Year</option>
+        <option value="1" {% if selected_half == '1' %}selected{% endif %}>H1 (Jan-Jun)</option>
+        <option value="2" {% if selected_half == '2' %}selected{% endif %}>H2 (Jul-Dec)</option>
+      </select>
+
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+    </form>
+
+    <!-- KPI Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Headcount</h4>
+        <p style="font-size:28px;font-weight:bold;color:#111827;margin:10px 0;">{% if headcount is not None %}<span class="kpi-num" data-num="{{ headcount }}">{{ headcount }}</span>{% else %}-{% endif %}</p>
+      </div>
+
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Average Age</h4>
+        <p style="font-size:28px;font-weight:bold;color:#111827;margin:10px 0;">{% if average_age is not None %}<span class="kpi-num" data-num="{{ average_age|floatformat:1 }}">{{ average_age|floatformat:1 }}</span>{% else %}-{% endif %}</p>
+      </div>
+
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Total Salary (SGD)</h4>
+        <p style="font-size:28px;font-weight:bold;color:#111827;margin:10px 0;">{% if total_salary_display %}S$<span class="kpi-num" data-num="{{ total_salary_display }}">{{ total_salary_display }}</span>{% elif total_salary is not None %}S$<span class="kpi-num" data-num="{{ total_salary|floatformat:0 }}">{{ total_salary|floatformat:0 }}</span>{% else %}-{% endif %}</p>
+      </div>
+
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Turnover Rate</h4>
+        <p style="font-size:28px;font-weight:bold;color:#111827;margin:10px 0;">{% if turnover_rate is not None %}<span class="kpi-num" data-num="{{ turnover_rate|floatformat:1 }}">{{ turnover_rate|floatformat:1 }}</span>%{% else %}-{% endif %}</p>
+      </div>
+
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Absenteeism Rate</h4>
+        <p style="font-size:28px;font-weight:bold;color:#111827;margin:10px 0;">{% if absenteeism_rate is not None %}<span class="kpi-num" data-num="{{ absenteeism_rate|floatformat:1 }}">{{ absenteeism_rate|floatformat:1 }}</span>%{% else %}-{% endif %}</p>
+      </div>
+    </div>
+
+    <!-- Hired & Left Chart -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;">
+      <h3 style="margin-bottom:12px;">Hired vs Left (by Month)</h3>
+      <canvas id="hiresLeftChart" height="90"></canvas>
+    </div>
+
+  {% else %}
+    <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+      <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <h3 style="margin-bottom:8px;color:#374151;">No Data Available</h3>
+      <p style="color:#6b7280;">No file has been uploaded yet for Core / Executive HR.</p>
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <p style="margin-top:12px;color:#6b7280;">Upload an Excel file from the <a href="{% url 'main_page' %}" style="color:#2563eb;text-decoration:underline;">home page</a> to get started.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+{% if has_data %}
+<script src="https://cdn.jsdelivr.net/npm/[email protected]/dist/chart.umd.min.js"></script>
+<script>
+  const hiredLabels = {{ hired_labels|default:'[]'|safe }};
+  const hiredData = {{ hired_data|default:'[]'|safe }};
+  const leftLabels = {{ left_labels|default:'[]'|safe }};
+  const leftData = {{ left_data|default:'[]'|safe }};
+
+  // Use hiredLabels if available, otherwise fall back to leftLabels
+  const labels = (Array.isArray(hiredLabels) && hiredLabels.length) ? hiredLabels : leftLabels;
+
+  // Helper to format numbers with commas
+  function numberWithCommas(x) {
+    if (x === null || x === undefined) return x;
+    // Ensure numeric input
+    const n = Number(x);
+    if (Number.isNaN(n)) return x;
+    return n.toLocaleString();
+  }
+
+  // Convert left counts to negative so they render downwards from zero
+  const leftDataNeg = Array.isArray(leftData) ? leftData.map(v => -Math.abs(Number(v) || 0)) : [];
+
+  // Build Hires/Left chart as a single stacked column per label so one goes up and the other down
+  const hiresLeftCtx = document.getElementById('hiresLeftChart').getContext('2d');
+  new Chart(hiresLeftCtx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: 'Hired', data: hiredData, backgroundColor: '#10b981', stack: 'stack1' },
+        { label: 'Left', data: leftDataNeg, backgroundColor: '#ff6969', stack: 'stack1' }
+      ]
     },
-    mounted() {
-      this.initCharts();
-    },
-    methods: {
-      initCharts() {
-        const salesCtx = document.getElementById("salesChart");
-        this.charts.sales = new Chart(salesCtx, {
-          type: "bar",
-          data: {
-            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-            datasets: [
-              {
-                label: "Sales",
-                data: [12, 19, 3, 5, 2, 3],
-                backgroundColor: "rgba(54, 162, 235, 0.5)",
-                borderColor: "rgba(54, 162, 235, 1)",
-                borderWidth: 1,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            scales: {
-              y: {
-                beginAtZero: true,
-              },
-            },
-          },
-        });
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: {
+          stacked: true,
+          beginAtZero: false,
+          ticks: {
+            // show absolute values on the axis so negatives appear as positive numbers
+            callback: function(value) { return numberWithCommas(Math.abs(value)); }
+          }
+        },
+        x: {
+          stacked: true
+        }
       },
-    },
-  }).mount("#app");
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              const val = context.parsed.y;
+              return context.dataset.label + ': ' + numberWithCommas(Math.abs(val));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Format KPI numbers (elements with class .kpi-num) using toLocaleString preserving decimals
+  (function formatKpis(){
+    const elems = document.querySelectorAll('.kpi-num');
+    elems.forEach(el => {
+      const raw = el.getAttribute('data-num');
+      if (raw === null || raw === '') return;
+      // If raw already contains non-digit (like commas), try to coerce to Number
+      const n = Number(String(raw).replace(/,/g, ''));
+      if (Number.isNaN(n)) return;
+      // Determine decimals from original raw if present
+      const decimalPart = String(raw).split('.');
+      const fractionDigits = (decimalPart.length > 1) ? decimalPart[1].length : 0;
+      el.textContent = n.toLocaleString(undefined, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits });
+    });
+  })();
+
+  // Download button handler
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e){
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      if (!selectedFile) { alert('Please select a file to download'); return; }
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Filters submit on change
+  const yf = document.getElementById('year-filter'); 
+  const hf = document.getElementById('half-filter');
+  const filterForm = document.getElementById('filter-form');
+  
+  if (yf && hf && filterForm) {
+    // Handle year filter change
+    yf.addEventListener('change', function(){
+      const selectedYear = this.value;
+      
+      // If "All Years" is selected, disable period filter and reset it to "Full Year"
+      if (selectedYear === 'all') {
+        hf.disabled = true;
+        hf.value = 'all';
+      } else {
+        // Enable period filter when a specific year is selected
+        hf.disabled = false;
+      }
+      
+      // Submit the form
+      filterForm.submit();
+    });
+    
+    // Handle period filter change (only submits when enabled)
+    hf.addEventListener('change', function(){
+      if (!this.disabled) {
+        filterForm.submit();
+      }
+    });
+  }
+  
+  const mf = document.getElementById('months-filter'); if (mf) mf.addEventListener('change', function(){ this.closest('form').submit(); });
 </script>
+{% endif %}
 {% endblock %}
