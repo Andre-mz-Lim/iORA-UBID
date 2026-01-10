@@ -1,3 +1,4 @@
+<!--create_account.html -->
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
@@ -143,8 +144,12 @@
         margin: 4px 0;
       }
 
-      .pw-rules li.ok { color: #15803d; }
-      .pw-rules li.bad { color: #b91c1c; }
+      .pw-rules li.ok {
+        color: #15803d;
+      }
+      .pw-rules li.bad {
+        color: #b91c1c;
+      }
 
       .pw-meter {
         height: 10px;
@@ -227,7 +232,9 @@
             <li class="bad" data-rule="upper">At least 1 uppercase letter</li>
             <li class="bad" data-rule="lower">At least 1 lowercase letter</li>
             <li class="bad" data-rule="digit">At least 1 number</li>
-            <li class="bad" data-rule="symbol">At least 1 symbol (e.g. !@#$%)</li>
+            <li class="bad" data-rule="symbol">
+              At least 1 symbol (e.g. !@#$%)
+            </li>
           </ul>
 
           <div class="pw-meter" aria-hidden="true">

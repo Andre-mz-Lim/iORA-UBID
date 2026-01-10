@@ -269,11 +269,10 @@
             <option value="user">User</option>
           </select>
         </td>
+        
         <td style="padding:8px">
-          <select name="is_active">
-            <option value="true">True</option>
-            <option value="false">False</option>
-          </select>
+          <span style="color: #6b7280; font-size: 0.85em;">Pending Activation</span>
+          <input type="hidden" name="is_active" value="false">
         </td>
         <td style="padding:8px" class="action-buttons">
           <button class="save-btn" onclick="saveNewAccount(this)">Save</button>

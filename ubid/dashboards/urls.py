@@ -1,3 +1,4 @@
+#dashboards/urls.py
 from django.urls import path
 from django.views.generic import RedirectView
 from . import views
@@ -43,6 +44,8 @@ urlpatterns = [
     path("dashboard7/", views.dashboard7, name="dashboard7"),
     path("dashboard8/", views.dashboard8, name="dashboard8"),
 
+    path("accounts/invite/", views.invite_user, name="invite_user"),
+    path("accept-invitation/<uidb64>/<token>/", views.accept_invitation, name="accept_invitation"),
 
 
 ]

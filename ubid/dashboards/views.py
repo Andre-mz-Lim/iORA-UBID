@@ -1,3 +1,4 @@
+#views.py
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
@@ -21,6 +22,11 @@ import uuid, boto3
 from django.conf import settings
 from botocore.exceptions import ClientError
 import os
+
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
+from .services import send_invitation_email # Import the new service
 
 import pandas as pd
 import numpy as np
@@ -2222,62 +2228,67 @@ def delete_account(request, user_id):
 
     return render(request, 'confirm_delete.html', {'user_obj': user_obj})
 
-@token_required(required_role='admin')
+
+@token_required(required_role="admin")
 @csrf_protect
 @require_http_methods(["POST"])
 def create_account_ajax(request):
-    """AJAX endpoint for creating accounts inline."""
+    """AJAX endpoint for creating accounts and sending SES invitations."""
     try:
         data = json.loads(request.body)
         
-        username = data.get('username', '').strip()
+        username = data.get('username', '').strip() # Staff ID
         first_name = data.get('first_name', '').strip()
         last_name = data.get('last_name', '').strip()
         email = data.get('email', '').strip()
         role = data.get('role', '').strip()
-        is_active = data.get('is_active', 'true') == 'true'
         
-        # Validate username
-        if not username:
-            return JsonResponse({'success': False, 'error': 'Username is required'})
+        if not username or not email:
+            return JsonResponse({'success': False, 'error': 'Username and Email are required'})
         
-        # Check if username already exists
         if User.objects.filter(username=username).exists():
-            return JsonResponse({'success': False, 'error': f'Username "{username}" already exists'})
-        
-        # Create user with a default password (they should change it later)
+            return JsonResponse({'success': False, 'error': f'Staff ID "{username}" already exists'})
+
         with transaction.atomic():
+            # 1. Create user as INACTIVE with a random password
             new_user = User.objects.create_user(
                 username=username,
-                password='ChangeMe123!'  # Default password
+                email=email,
+                password=User.objects.make_random_password(),
+                is_active=False  # Crucial: user cannot login yet
             )
             new_user.first_name = first_name
             new_user.last_name = last_name
-            new_user.email = email
-            new_user.is_active = is_active
-            
-            # Set role if your User model has this field
             if hasattr(new_user, 'role'):
                 setattr(new_user, 'role', role)
-            
             new_user.save()
+
+            # 2. Generate secure token and link
+            token = default_token_generator.make_token(new_user)
+            uid = urlsafe_base64_encode(force_bytes(new_user.pk))
+            
+            # This builds: https://yourdomain.com/accept-invitation/UID/TOKEN/
+            link = request.build_absolute_uri(
+                reverse('accept_invitation', kwargs={'uidb64': uid, 'token': token})
+            )
+
+            # 3. Send the SES email
+            email_sent = send_invitation_email(email, link, first_name)
         
-        logger.info(f"Admin {request.user.username} created new user: {username}")
-        
-        return JsonResponse({
-            'success': True,
-            'message': f'Account created successfully. Default password: ChangeMe123!',
-            'user_id': new_user.id
-        })
-        
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'error': 'Invalid JSON data'})
-    except IntegrityError as e:
-        logger.exception(f"IntegrityError creating user via AJAX: {str(e)}")
-        return JsonResponse({'success': False, 'error': 'Database error occurred'})
+        if email_sent:
+            return JsonResponse({
+                'success': True,
+                'message': f'Invitation sent successfully to {email}.'
+            })
+        else:
+            return JsonResponse({
+                'success': False, 
+                'error': 'Account created, but email failed to send. Check SES configuration.'
+            })
+            
     except Exception as e:
-        logger.exception(f"Unexpected error in create_account_ajax: {str(e)}")
-        return JsonResponse({'success': False, 'error': 'An unexpected error occurred'})
+        logger.exception(f"Error in create_account_ajax: {str(e)}")
+        return JsonResponse({'success': False, 'error': str(e)})
     
 @token_required(required_role="admin")
 def upload_dashboard_file(request):
@@ -2352,3 +2363,90 @@ def download_dashboard_file(request):
         logger.exception(f"Unexpected error downloading file {file_key}: {str(e)}")
         messages.error(request, f'Unexpected error downloading file: {str(e)}')
         return redirect('dashboard1')
+    
+
+
+@token_required(required_role='admin')
+@csrf_protect
+def invite_user(request):
+    """Admin page to send invitation email"""
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip()
+        staff_id = request.POST.get('staff_id', '').strip() # Admin assigns Staff ID
+        first_name = request.POST.get('first_name', '').strip()
+        role = request.POST.get('role', 'user')
+
+        if User.objects.filter(username=staff_id).exists():
+            messages.error(request, f"Staff ID {staff_id} already exists.")
+            return render(request, 'create_account.html')
+
+        try:
+            with transaction.atomic():
+                # Create inactive user
+                user = User.objects.create_user(
+                    username=staff_id,
+                    email=email,
+                    first_name=first_name,
+                    password=User.objects.make_random_password(),
+                    is_active=False
+                )
+                user.role = role
+                user.save()
+
+                # Generate link
+                token = default_token_generator.make_token(user)
+                uid = urlsafe_base64_encode(force_bytes(user.pk))
+                link = request.build_absolute_uri(
+                    reverse('accept_invitation', kwargs={'uidb64': uid, 'token': token})
+                )
+
+                # Send SES email via your service
+                from .services import send_invitation_email
+                if send_invitation_email(email, link, first_name):
+                    messages.success(request, f"Invitation sent to {email}")
+                else:
+                    messages.error(request, "Failed to send email via SES.")
+                
+                return redirect('accounts_list')
+        except Exception as e:
+            messages.error(request, f"Error: {str(e)}")
+            
+    return render(request, 'create_account.html')
+
+def accept_invitation(request, uidb64, token):
+    """User clicks the email link"""
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+
+    # Check if link is valid
+    is_valid = user is not None and default_token_generator.check_token(user, token)
+
+    if not is_valid:
+        return render(request, 'accept_invitation.html', {'valid': False})
+
+    if request.method == 'POST':
+        password = request.POST.get('pw')
+        password_confirm = request.POST.get('pw_confirm')
+
+        if password != password_confirm:
+            messages.error(request, "Passwords do not match.")
+        else:
+            # Check strength using your existing validator function
+            is_strong, errors = validate_password_strength(password, user=user)
+            if not is_strong:
+                for err in errors: messages.error(request, err)
+            else:
+                user.set_password(password)
+                user.is_active = True # Account is now active
+                user.save()
+                messages.success(request, "Account created successfully! Please login.")
+                return redirect('login')
+
+    # Pass the user object so the template can show "Welcome {first_name}!"
+    return render(request, 'accept_invitation.html', {
+        'valid': True, 
+        'invited_user': user
+    })

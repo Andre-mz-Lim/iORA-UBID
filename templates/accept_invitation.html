@@ -1,0 +1,323 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Activate Account | IORA</title>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        font-family: "Segoe UI", sans-serif;
+        background-color: #f7f8fb;
+      }
+
+      .logo {
+        width: 160px;
+        margin-top: 70px;
+        margin-bottom: 40px;
+      }
+
+      .card {
+        background: #ffffff;
+        border-radius: 26px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        padding: 40px 70px 36px 70px;
+        box-sizing: border-box;
+        text-align: center;
+        max-width: 500px;
+      }
+
+      @media (max-width: 640px) {
+        .card {
+          padding: 32px 24px;
+          width: 90%;
+        }
+      }
+
+      h1 {
+        margin: 0 0 10px 0;
+        font-size: 1.9rem;
+        font-weight: 700;
+        color: #333333;
+      }
+
+      .welcome-text {
+        color: #666;
+        margin-bottom: 28px;
+        font-size: 0.95rem;
+      }
+
+      .form-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 18px;
+        font-size: 0.98rem;
+        color: #333333;
+      }
+
+      .form-row label {
+        width: 110px;
+        text-align: right;
+        margin-right: 16px;
+      }
+
+      .text-field {
+        width: 260px;
+        padding: 8px 10px;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        font-size: 0.95rem;
+        font-family: inherit;
+      }
+
+      .text-field:focus {
+        outline: none;
+        border-color: #a3a3a3;
+        box-shadow: 0 0 0 1px #e5e7eb;
+      }
+
+      /* Style for the Readonly Staff ID */
+      .text-field:read-only {
+        background-color: #f3f4f6;
+        color: #6b7280;
+        cursor: not-allowed;
+        border-color: #e5e7eb;
+      }
+
+      .btn {
+        margin-top: 26px;
+        padding: 10px 60px;
+        border-radius: 8px;
+        border: none;
+        background-color: #ffffff;
+        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+        font-size: 1rem;
+        cursor: pointer;
+        transition: opacity 0.15s ease, transform 0.05s ease;
+      }
+
+      .btn:hover {
+        opacity: 0.8;
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .pw-help {
+        width: 100%;
+        max-width: 370px;
+        margin: 14px auto 0 auto;
+        text-align: left;
+        font-size: 0.88rem;
+        color: #444;
+      }
+
+      .pw-rules {
+        margin: 8px 0 10px 0;
+        padding-left: 18px;
+      }
+
+      .pw-rules li {
+        margin: 4px 0;
+      }
+
+      .pw-rules li.ok {
+        color: #15803d;
+      }
+      .pw-rules li.bad {
+        color: #b91c1c;
+      }
+
+      .pw-meter {
+        height: 10px;
+        border-radius: 999px;
+        background: #e5e7eb;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+
+      .pw-meter > div {
+        height: 100%;
+        width: 0%;
+        transition: width 0.2s ease;
+        background: #ef4444;
+      }
+
+      .pw-label {
+        margin-top: 8px;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+
+      .messages {
+        margin-top: 15px;
+        padding: 10px;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      .error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+    </style>
+  </head>
+
+  <body>
+    <img
+      src="{% static 'images/iora_logo.png' %}"
+      alt="IORA logo"
+      class="logo"
+    />
+
+    <div class="card">
+      {% if valid %}
+      <h1>Create account</h1>
+      <p class="welcome-text">
+        Welcome {{ invited_user.first_name }}! Complete your account setup.
+      </p>
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="form-row">
+          <label for="staff_id">Staff ID:</label>
+          <input
+            id="staff_id"
+            name="staff_id"
+            type="text"
+            class="text-field"
+            value="{{ invited_user.username }}"
+            readonly
+          />
+        </div>
+
+        <div class="form-row">
+          <label for="pw">Password:</label>
+          <input
+            id="pw"
+            name="pw"
+            type="password"
+            class="text-field"
+            required
+            autofocus
+          />
+        </div>
+
+        <div class="form-row">
+          <label for="pw_confirm">Confirm password:</label>
+          <input
+            id="pw_confirm"
+            name="pw_confirm"
+            type="password"
+            class="text-field"
+            required
+          />
+        </div>
+
+        <div class="pw-help" id="pwHelp">
+          <div><strong>Password requirements</strong></div>
+          <ul class="pw-rules" id="pwRules">
+            <li class="bad" data-rule="len">8–16 characters</li>
+            <li class="bad" data-rule="upper">At least 1 uppercase letter</li>
+            <li class="bad" data-rule="lower">At least 1 lowercase letter</li>
+            <li class="bad" data-rule="digit">At least 1 number</li>
+            <li class="bad" data-rule="symbol">At least 1 symbol</li>
+          </ul>
+
+          <div class="pw-meter" aria-hidden="true">
+            <div id="pwBar"></div>
+          </div>
+          <div class="pw-label" id="pwLabel">Strength: <span>—</span></div>
+        </div>
+
+        {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+          <p class="message {{ message.tags }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn">Confirm</button>
+      </form>
+      {% else %}
+      <h1>Link Expired</h1>
+      <p class="welcome-text">
+        This invitation link is invalid or has already been used.
+      </p>
+      <a href="{% url 'login' %}" style="text-decoration: none"
+        ><button class="btn">Go to Login</button></a
+      >
+      {% endif %}
+    </div>
+
+    <script>
+      (function () {
+        const pw = document.getElementById("pw");
+        const pw2 = document.getElementById("pw_confirm");
+        const rulesEl = document.getElementById("pwRules");
+        const bar = document.getElementById("pwBar");
+        const label = document.getElementById("pwLabel").querySelector("span");
+
+        if (!pw || !rulesEl || !bar || !label) return;
+
+        function setRule(ruleName, ok) {
+          const li = rulesEl.querySelector(`[data-rule="${ruleName}"]`);
+          if (!li) return;
+          li.classList.toggle("ok", ok);
+          li.classList.toggle("bad", !ok);
+        }
+
+        function scorePassword(value) {
+          const checks = {
+            len: value.length >= 8 && value.length <= 16,
+            upper: /[A-Z]/.test(value),
+            lower: /[a-z]/.test(value),
+            digit: /\d/.test(value),
+            symbol: /[^A-Za-z0-9]/.test(value),
+          };
+          Object.entries(checks).forEach(([k, v]) => setRule(k, v));
+          return { score: Object.values(checks).filter(Boolean).length };
+        }
+
+        function paint(value) {
+          const { score } = scorePassword(value);
+          const pct = (score / 5) * 100;
+          bar.style.width = pct + "%";
+
+          if (score <= 1) {
+            bar.style.background = "#ef4444";
+            label.textContent = "Weak";
+          } else if (score <= 3) {
+            bar.style.background = "#f59e0b";
+            label.textContent = "Medium";
+          } else if (score === 4) {
+            bar.style.background = "#22c55e";
+            label.textContent = "Strong";
+          } else {
+            bar.style.background = "#16a34a";
+            label.textContent = "Very strong";
+          }
+        }
+
+        pw.addEventListener("input", (e) => paint(e.target.value));
+        if (pw2) pw2.addEventListener("input", () => paint(pw.value));
+        paint(pw.value || "");
+      })();
+    </script>
+  </body>
+</html>
