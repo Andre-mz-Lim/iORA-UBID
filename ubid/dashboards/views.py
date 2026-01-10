@@ -1259,20 +1259,24 @@ def _transform_demand_supply_matching(df, agg='month', selected_year='all'):
     }
 
 
-def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
+def _transform_hr_core_executive(df, selected_year='all', selected_months='12'):
     """
-    Dashboard 8 – Core / Executive HR (revised formulas)
+    Dashboard 6 – Core / Executive HR (updated to match dashboard1 filter style)
 
-    This replaces previous logic with clearer, vectorized calculations:
-    - Defines a period_start and period_end based on selected_year and selected_half
+    This uses year + months filters (like dashboard1) instead of year + half.
+    - Defines a period_start and period_end based on selected_year and selected_months
     - Computes headcount at period start and end (vectorized) and uses their mean as average headcount
     - Counts separations (term dates) that fall within the period for turnover
     - Sums absence days for employees who were active at any point during the period
     - Keeps hires/left monthly series generation unchanged (but ensures chronological ordering)
     
     Args:
-        selected_half: '1' for H1 (Jan-Jun), '2' for H2 (Jul-Dec), 'all' for full year
+        df: DataFrame with HR data
+        selected_year: Filter by year ('all' or specific year)
+        selected_months: Number of recent months to show ('all', '6', or '12')
     """
+    import pandas as pd
+    import numpy as np
 
     if df is None or df.empty:
         raise ValueError("Excel file is empty or could not be loaded.")
@@ -1312,8 +1316,6 @@ def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
     if dob_col and dob_col in df.columns:
         df[dob_col] = pd.to_datetime(df[dob_col], errors='coerce')
 
-    # Note: Age computation is deferred until period_end is determined
-    # to calculate age as of the filtered period end date
     today = pd.Timestamp.now().normalize()
     if age_col and age_col in df.columns:
         df[age_col] = pd.to_numeric(df[age_col], errors='coerce')
@@ -1348,7 +1350,7 @@ def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
 
     # normalize selected filters
     selected_year = selected_year or 'all'
-    selected_half = selected_half or 'all'
+    selected_months = selected_months or '12'
 
     # Build hires/left monthly series
     hires = []
@@ -1368,16 +1370,12 @@ def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
         except Exception:
             pass
     
-    # Further filter by selected_half if provided
-    if selected_half != 'all' and selected_year != 'all':
+    # Apply months filter (last N months)
+    if selected_months != 'all' and all_months:
         try:
-            half = int(selected_half)
-            if half == 1:
-                # H1: January to June (months 01-06)
-                all_months = sorted([m for m in all_months if any(f'-{str(i).zfill(2)}' in m for i in range(1, 7))])
-            elif half == 2:
-                # H2: July to December (months 07-12)
-                all_months = sorted([m for m in all_months if any(f'-{str(i).zfill(2)}' in m for i in range(7, 13))])
+            months_int = int(selected_months)
+            if len(all_months) > months_int:
+                all_months = all_months[-months_int:]
         except Exception:
             pass
 
@@ -1385,62 +1383,56 @@ def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
     left_counts = [sum(1 for x in lefts if x == m) for m in all_months]
 
     # Determine period start/end for rate calculations
-    # Default ref_date = latest term or hire, else today
+    # Get the actual data date range
     candidate_dates = []
     if hire_col in df.columns:
         candidate_dates.extend(df[hire_col].dropna().tolist())
     if term_col in df.columns:
         candidate_dates.extend(df[term_col].dropna().tolist())
     
-    # Get the actual data date range
     data_start = min(candidate_dates) if candidate_dates else today
     data_end = max(candidate_dates) if candidate_dates else today
 
-    # Define period_end and period_start based on year and half filters
-    # Logic: 
-    # - If year is selected, constrain to that year (but not beyond actual data)
-    # - If half is also selected, constrain to that specific half (H1: Jan-Jun, H2: Jul-Dec)
-    # - Otherwise show all data
-    
+    # Define period_end and period_start based on year and months filters
     if selected_year != 'all':
         try:
             yr = int(selected_year)
+            year_start = pd.Timestamp(year=yr, month=1, day=1)
+            year_end = pd.Timestamp(year=yr, month=12, day=31)
             
-            if selected_half != 'all':
-                # Both year and half selected - show specific half
-                half_num = int(selected_half)
-                if half_num == 1:
-                    # H1: January to June
-                    half_start = pd.Timestamp(year=yr, month=1, day=1)
-                    half_end = pd.Timestamp(year=yr, month=6, day=30)
-                elif half_num == 2:
-                    # H2: July to December
-                    half_start = pd.Timestamp(year=yr, month=7, day=1)
-                    half_end = pd.Timestamp(year=yr, month=12, day=31)
-                else:
-                    # Invalid half, fall back to full year
-                    half_start = pd.Timestamp(year=yr, month=1, day=1)
-                    half_end = pd.Timestamp(year=yr, month=12, day=31)
-                
-                # Constrain to actual data range
-                period_start = max(half_start, data_start)
-                period_end = min(half_end, data_end)
-            else:
-                # Only year selected - show entire year
-                year_start = pd.Timestamp(year=yr, month=1, day=1)
-                year_end = pd.Timestamp(year=yr, month=12, day=31)
-                
-                # Constrain to actual data range within the year
-                period_end = min(year_end, data_end)
-                period_start = max(year_start, data_start)
+            # Constrain to actual data range within the year
+            period_end = min(year_end, data_end)
+            period_start = max(year_start, data_start)
+            
+            # Apply months filter (last N months within the year)
+            if selected_months != 'all':
+                try:
+                    months_int = int(selected_months)
+                    # Calculate N months back from period_end
+                    months_back_start = period_end - pd.DateOffset(months=months_int-1)
+                    # Ensure we don't go before the year start
+                    period_start = max(months_back_start, year_start, data_start)
+                except Exception:
+                    pass
         except Exception:
-            # If year/half parsing fails, fall back to using all data
+            # If year parsing fails, fall back to using all data
             period_start = data_start
             period_end = data_end
     else:
-        # No year filter - use entire data range (half filter ignored without year)
-        period_start = data_start
+        # No year filter - use entire data range
         period_end = data_end
+        
+        # Apply months filter (last N months from data_end)
+        if selected_months != 'all':
+            try:
+                months_int = int(selected_months)
+                # Calculate N months back from period_end
+                months_back_start = period_end - pd.DateOffset(months=months_int-1)
+                period_start = max(months_back_start, data_start)
+            except Exception:
+                period_start = data_start
+        else:
+            period_start = data_start
 
     # Ensure period_end is end of month for consistent calculations
     period_end = pd.to_datetime(period_end)
@@ -1503,6 +1495,9 @@ def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
     # Total salary for active employees at period_end
     total_salary = float(df.loc[active_at_date(period_end), salary_col].sum())
 
+    # Format total salary with commas for display
+    total_salary_display = f"{int(total_salary):,}" if total_salary > 0 else None
+
     # Prepare table columns and rows
     table_columns = []
     table_rows = []
@@ -1527,6 +1522,7 @@ def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
         'headcount': int(headcount),
         'average_age': average_age,
         'total_salary': total_salary,
+        'total_salary_display': total_salary_display,
         'turnover_rate': turnover_rate,
         'absenteeism_rate': absenteeism_rate,
         'hired_labels': all_months,
@@ -1537,9 +1533,8 @@ def _transform_hr_core_executive(df, selected_year='all', selected_half='all'):
         'rows': table_rows,
         'available_years': available_years,
         'selected_year': selected_year,
-        'selected_half': selected_half,
+        'selected_months': selected_months,
     }
-
 
 def _transform_marketing(df, selected_year='all', selected_months='12'):
     """
@@ -1885,7 +1880,7 @@ def generic_dashboard(request, dashboard_key, template_name):
             data_context = transform(
                 df,
                 selected_year=selected_year,
-                selected_half=selected_half
+                selected_months=selected_months
             )
 
         else:
