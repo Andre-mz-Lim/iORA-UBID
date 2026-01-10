@@ -45,7 +45,7 @@
     {% endif %}
 
     <!-- Time Filters -->
-    <form method="get" id="filter-form" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <form method="get" id="filter-form" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
       <label for="year-filter" style="font-weight:500;">Year:</label>
       <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
         <option value="all">All Years</option>
@@ -54,11 +54,11 @@
         {% endfor %}
       </select>
 
-      <label for="half-filter" style="font-weight:500;">Period:</label>
-      <select id="half-filter" name="half" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;" {% if selected_year == 'all' %}disabled{% endif %}>
-        <option value="all">Full Year</option>
-        <option value="1" {% if selected_half == '1' %}selected{% endif %}>H1 (Jan-Jun)</option>
-        <option value="2" {% if selected_half == '2' %}selected{% endif %}>H2 (Jul-Dec)</option>
+      <label for="months-filter" style="font-weight:500;">View:</label>
+      <select id="months-filter" name="months" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
+        <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
+        <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
       </select>
 
       <!-- Hidden field to preserve file selection -->
@@ -209,36 +209,20 @@
 
   // Filters submit on change
   const yf = document.getElementById('year-filter'); 
-  const hf = document.getElementById('half-filter');
+  const mf = document.getElementById('months-filter');
   const filterForm = document.getElementById('filter-form');
   
-  if (yf && hf && filterForm) {
+  if (yf && mf && filterForm) {
     // Handle year filter change
     yf.addEventListener('change', function(){
-      const selectedYear = this.value;
-      
-      // If "All Years" is selected, disable period filter and reset it to "Full Year"
-      if (selectedYear === 'all') {
-        hf.disabled = true;
-        hf.value = 'all';
-      } else {
-        // Enable period filter when a specific year is selected
-        hf.disabled = false;
-      }
-      
-      // Submit the form
       filterForm.submit();
     });
     
-    // Handle period filter change (only submits when enabled)
-    hf.addEventListener('change', function(){
-      if (!this.disabled) {
-        filterForm.submit();
-      }
+    // Handle months filter change
+    mf.addEventListener('change', function(){
+      filterForm.submit();
     });
   }
-  
-  const mf = document.getElementById('months-filter'); if (mf) mf.addEventListener('change', function(){ this.closest('form').submit(); });
 </script>
 {% endif %}
 {% endblock %}
