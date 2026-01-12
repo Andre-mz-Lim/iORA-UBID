@@ -19,7 +19,10 @@
     pointer-events: none;
   }
 
+<<<<<<< HEAD
+=======
 
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
   .profile_container{
     display: flex;
     flex-direction: row;
@@ -143,24 +146,8 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
-
-   
-  }
-  @media screen and (max-width: 1080px) {
-    .form-grid {
-      display:block;
-    }
-
-    .profile_private{
-      height: auto;
-    }
   }
 
-  @media screen and (min-height: 552px) {
-    .profile_private{
-      height:auto;
-    }
-  }
   .form-group {
     display: flex;
     flex-direction: column;
@@ -214,6 +201,81 @@
     color: white;
   }
 
+<<<<<<< HEAD
+  .pw-help {
+    width: 100%;
+    margin: 10px 0 0 0;
+    text-align: left;
+    font-size: 0.88rem;
+    color: #444;
+  }
+
+  .pw-rules {
+    margin: 8px 0 10px 0;
+    padding-left: 18px;
+  }
+
+  .pw-rules li {
+    margin: 4px 0;
+  }
+
+  .pw-rules li.ok { color: #15803d; }
+  .pw-rules li.bad { color: #b91c1c; }
+
+  .pw-meter {
+    height: 10px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .pw-meter > div {
+    height: 100%;
+    width: 0%;
+    transition: width 0.2s ease;
+    background: #ef4444;
+  }
+
+  .pw-label {
+    margin-top: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .pw-label span {
+    font-weight: 700;
+  }
+
+  /* Media queries */
+  @media screen and (min-height: 552px) {
+    .profile_private{
+      height: auto;
+    }
+  }
+
+  @media screen and (max-width: 1400px) {
+    .profile_container{
+      flex-direction: column;
+      align-items: center;
+      gap: 50px;
+    }
+
+    .profile_public{
+      width: 70vw;
+      height: auto;
+    }
+    
+    .profile_private{
+      width: 70vw;
+      height: auto;
+    }
+    
+    .form-grid {
+      display: block;
+    }
+  }
+=======
 .pw-help {
   width: 100%;
   margin: 10px 0 0 0;
@@ -259,6 +321,7 @@
   font-weight: 700;
 }
 
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
 </style>
 
   <div class="background-overlay"></div>
@@ -325,10 +388,16 @@
         </div>
       {% endif %}
 
+<<<<<<< HEAD
+      <form method="post" id="profileForm">
+       {% csrf_token %}
+      
+=======
       <form method ="post" id="profileForm">
        {% csrf_token %}
       <!-- Note: main profile form does not include file input. Avatar is handled by separate form above. If you prefer a single form, change enctype and move the file input inside this form. -->
 
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
         <div class="form-grid">
           <div class="form-group">
             <label class="field" for="first_name">First name:</label>
@@ -347,7 +416,7 @@
 
           <div class="form-group">
             <label class="field" for="contact">Contact:</label>
-            <input class="text_field" type="tel" id="contact" name="contact"value="{{ user.contact }}">
+            <input class="text_field" type="tel" id="contact" name="contact" value="{{ user.contact }}">
           </div>
 
           <div class="form-group">
@@ -377,21 +446,28 @@
               <div class="pw-label" id="pwLabel">Strength: <span>—</span></div>
             </div>
           </div>
+<<<<<<< HEAD
+=======
           
 
           <!--<div class="form-group">
             <label class="field" for="employee_id">Employee ID:</label>
             <input class="text_field" type="text" id="employee_id" name="employee_id">
           </div>-->
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
 
           <div class="form-group">
             <label class="field" for="join_date">Join Date:</label>
-            <input class="text_field" type="date" id="join_date" name="join_date" value="{{ user.date_joined|date:'Y-m-d' }}"disabled>
+            <input class="text_field" type="date" id="join_date" name="join_date" value="{{ user.date_joined|date:'Y-m-d' }}" disabled>
           </div>
 
           <div class="form-group full-width">
             <label class="field" for="address">Address:</label>
+<<<<<<< HEAD
+            <input class="text_field" type="text" id="address" name="address" value="{{ user.address }}">
+=======
             <input class="text_field" type="text" id="address" name="address" value="{{ user.address}}">
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
           </div>
 
           <div class="button-group">
@@ -402,6 +478,10 @@
       </form>
     </div>
   </div>
+<<<<<<< HEAD
+
+=======
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
   <script>
     (function () {
       const pw = document.getElementById("password");
@@ -533,14 +613,31 @@
       });
   
       cancelBtn.addEventListener('click', (ev) => {
+<<<<<<< HEAD
+        ev.preventDefault(); 
+        modal.style.display = 'none'; 
+        fileInput.value = ''; 
+        if (objectUrl) { 
+          URL.revokeObjectURL(objectUrl); 
+          objectUrl = null; 
+        }
+=======
         ev.preventDefault(); modal.style.display = 'none'; fileInput.value = ''; if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
       });
   
       confirmBtn.addEventListener('click', (ev) => {
         ev.preventDefault();
         // submit the form to upload the selected file as-is
         modal.style.display = 'none';
+<<<<<<< HEAD
+        if (objectUrl) { 
+          URL.revokeObjectURL(objectUrl); 
+          objectUrl = null; 
+        }
+=======
         if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+>>>>>>> 230bc3cc148b4911e3eb869c051521f4723f7ae6
         avatarForm.submit();
       });
     })();
