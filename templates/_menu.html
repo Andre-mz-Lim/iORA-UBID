@@ -1,20 +1,47 @@
 {% load static %}
+{% load dashboard_filters %}
 
 <div class="menu">
   <img src="{% static 'images/iora_logo.png' %}" alt="company iora_logo" class="logo">
   
   <div class="nav-links">
     <a href="{% url 'main_page' %}" {% if request.resolver_match.url_name == 'main_page' %}class="active"{% endif %}>Home</a>
-    <a href="{% url 'dashboard1' %}" {% if request.resolver_match.url_name == 'dashboard1' %}class="active"{% endif %}>Dashboard 1</a>
-    <a href="{% url 'dashboard2' %}" {% if request.resolver_match.url_name == 'dashboard2' %}class="active"{% endif %}>dashboard 2</a>
-    <a href="{% url 'dashboard3' %}" {% if request.resolver_match.url_name == 'dashboard3' %}class="active"{% endif %}>Dashboard 3</a>
-    <a href="{% url 'dashboard4' %}" {% if request.resolver_match.url_name == 'dashboard4' %}class="active"{% endif %}>Dashboard 4</a>
-    <a href="{% url 'dashboard5' %}" {% if request.resolver_match.url_name == 'dashboard5' %}class="active"{% endif %}>dashboard5</a>
-    <a href="{% url 'dashboard6' %}" {% if request.resolver_match.url_name == 'dashboard6' %}class="active"{% endif %}>dashboard6</a>
-    <a href="{% url 'dashboard7' %}" {% if request.resolver_match.url_name == 'dashboard7' %}class="active"{% endif %}>Dashboard 7</a>
+    
+    {% if user|can_access:1 %}
+    <a href="{% url 'dashboard1' %}" {% if request.resolver_match.url_name == 'dashboard1' %}class="active"{% endif %}>Financial Health</a>
+    {% endif %}
+    
+    {% if user|can_access:2 %}
+    <a href="{% url 'dashboard2' %}" {% if request.resolver_match.url_name == 'dashboard2' %}class="active"{% endif %}>Order-to-Deliver Cycle</a>
+    {% endif %}
+    
+    {% if user|can_access:3 %}
+    <a href="{% url 'dashboard3' %}" {% if request.resolver_match.url_name == 'dashboard3' %}class="active"{% endif %}>Inventory Turnover</a>
+    {% endif %}
+    
+    {% if user|can_access:4 %}
+    <a href="{% url 'dashboard4' %}" {% if request.resolver_match.url_name == 'dashboard4' %}class="active"{% endif %}>Demand-Supply Matching</a>
+    {% endif %}
+    
+    {% if user|can_access:5 %}
+    <a href="{% url 'dashboard5' %}" {% if request.resolver_match.url_name == 'dashboard5' %}class="active"{% endif %}>Cost & Productivity</a>
+    {% endif %}
+    
+    {% if user|can_access:6 %}
+    <a href="{% url 'dashboard6' %}" {% if request.resolver_match.url_name == 'dashboard6' %}class="active"{% endif %}>Marketing</a>
+    {% endif %}
+    
+    {% if user|can_access:7 %}
+    <a href="{% url 'dashboard7' %}" {% if request.resolver_match.url_name == 'dashboard7' %}class="active"{% endif %}>Sales Productivity</a>
+    {% endif %}
+    
+    {% if user|can_access:8 %}
     <a href="{% url 'dashboard8' %}" {% if request.resolver_match.url_name == 'dashboard8' %}class="active"{% endif %}>Core / Executive HR</a>
+    {% endif %}
+    
     <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="active"{% endif %}>Profile</a>
-    {% if user.is_authenticated %}
+    
+    {% if user.is_authenticated and user.role == 'admin' %}
     <a href="{% url 'accounts_list' %}" {% if request.resolver_match.url_name == 'accounts_list' %}class="active"{% endif %}>Account Manager</a>
     {% endif %}
   </div>
