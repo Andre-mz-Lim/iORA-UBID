@@ -128,6 +128,32 @@ def token_required(required_role=None):
     return decorator
 
 
+def dashboard_access_required(dashboard_num):
+    """
+    Decorator to check if user has access to a specific dashboard.
+    Admin can access all dashboards.
+    Other roles have specific dashboard permissions.
+    """
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if not request.user.is_authenticated:
+                return redirect('login')
+
+            if 'auth_token' not in request.session:
+                messages.error(request, 'Session expired. Please login again')
+                return redirect('login')
+
+            # Check if user can access this dashboard
+            if not request.user.can_access_dashboard(dashboard_num):
+                messages.error(request, 'You do not have permission to access this dashboard.')
+                return redirect('main_page')
+
+            return view_func(request, *args, **kwargs)
+        return wrapper
+    return decorator
+
+
 # ==================== authentication ====================
 
 def authView(request):
@@ -1975,60 +2001,60 @@ def main_page(request):
     return render(request, "main_page.html", context)
 
 
-@token_required()
+@dashboard_access_required(1)
 def dashboard1(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 1", "dashboard1")
+    _add_recent_dashboard(request, "Financial Health", "dashboard1")
     return generic_dashboard(request, "dashboard1", 'dashboard1.html') 
 
 
-@token_required()
+@dashboard_access_required(2)
 def dashboard2(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 2", "dashboard2")
+    _add_recent_dashboard(request, "Order-to-Deliver Cycle", "dashboard2")
     return generic_dashboard(request, "dashboard2", "dashboard2.html")
 
 
-@token_required()
+@dashboard_access_required(3)
 def dashboard3(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 3", "dashboard3")
+    _add_recent_dashboard(request, "Inventory Turnover", "dashboard3")
     return generic_dashboard(request, "dashboard3", "dashboard3.html")
 
 
 
-@token_required()
+@dashboard_access_required(4)
 def dashboard4(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 4", "dashboard4")
+    _add_recent_dashboard(request, "Demand-Supply Matching", "dashboard4")
     return generic_dashboard(request, "dashboard4", "dashboard4.html")
 
 
-@token_required()
+@dashboard_access_required(5)
 def dashboard5(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 5", "dashboard5")
+    _add_recent_dashboard(request, "Cost & Productivity", "dashboard5")
     return generic_dashboard(request, "dashboard5", 'dashboard5.html')
 
 
-@token_required()
+@dashboard_access_required(6)
 def dashboard6(request):
     clear_messages(request)
     _add_recent_dashboard(request, "Marketing", "dashboard6")
     return generic_dashboard(request, "dashboard6", "dashboard6.html")
 
 
-@token_required()
+@dashboard_access_required(7)
 def dashboard7(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 7", "dashboard7")
+    _add_recent_dashboard(request, "Sales Productivity and Efficiency", "dashboard7")
     return generic_dashboard(request, "dashboard7", 'dashboard7.html')
 
 
-@token_required()
+@dashboard_access_required(8)
 def dashboard8(request):
     clear_messages(request)
-    _add_recent_dashboard(request, "Dashboard 8", "dashboard8")
+    _add_recent_dashboard(request, "Core / Executive HR", "dashboard8")
     return generic_dashboard(request, "dashboard8", 'dashboard8.html')
 
 

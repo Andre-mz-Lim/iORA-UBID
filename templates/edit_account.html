@@ -146,11 +146,14 @@
 
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Role:</label>
+        <label class="form-label">Role / Department:</label>
         <select name="role" class="form-select" required>
           <option value="admin" {% if user_obj.role == 'admin' %}selected{% endif %}>Admin</option>
-          <option value="manager" {% if user_obj.role == 'manager' %}selected{% endif %}>Manager</option>
-          <option value="user" {% if user_obj.role == 'user' %}selected{% endif %}>User</option>
+          <option value="hr" {% if user_obj.role == 'hr' %}selected{% endif %}>HR</option>
+          <option value="finance" {% if user_obj.role == 'finance' %}selected{% endif %}>Finance</option>
+          <option value="operations" {% if user_obj.role == 'operations' %}selected{% endif %}>Operations</option>
+          <option value="sales" {% if user_obj.role == 'sales' %}selected{% endif %}>Sales</option>
+          <option value="marketing" {% if user_obj.role == 'marketing' %}selected{% endif %}>Marketing</option>
         </select>
       </div>
     </div>
