@@ -371,26 +371,7 @@
 
 <body>
   <div id="app">
-    <!-- menu code -->
-    <div class="menu">
-      <img src="{% static 'images/iora_logo.png' %}" alt="company iora_logo" class="logo">
-      <div class="nav-links">
-        <a href="{% url 'main_page' %}" {% if request.resolver_match.url_name == 'main_page' %}class="active"{% endif %}>Home</a>
-        <a href="{% url 'dashboard1' %}" {% if request.resolver_match.url_name == 'dashboard1' %}class="active"{% endif %}>Financial Health</a>
-        <a href="{% url 'dashboard2' %}" {% if request.resolver_match.url_name == 'dashboard2' %}class="active"{% endif %}>Order-to-Deliver Cycle</a>
-        <a href="{% url 'dashboard3' %}" {% if request.resolver_match.url_name == 'dashboard3' %}class="active"{% endif %}>Inventory Turnover</a>
-        <a href="{% url 'dashboard4' %}" {% if request.resolver_match.url_name == 'dashboard4' %}class="active"{% endif %}>Demand-Supply Matching</a>
-        <a href="{% url 'dashboard5' %}" {% if request.resolver_match.url_name == 'dashboard5' %}class="active"{% endif %}>Cost & Productivity</a>
-        <a href="{% url 'dashboard6' %}" {% if request.resolver_match.url_name == 'dashboard6' %}class="active"{% endif %}>Marketing</a>
-        <a href="{% url 'dashboard7' %}" {% if request.resolver_match.url_name == 'dashboard7' %}class="active"{% endif %}>Sales Productivity and Efficiency</a>
-        <a href="{% url 'dashboard8' %}" {% if request.resolver_match.url_name == 'dashboard8' %}class="active"{% endif %}>Core / Executive HR</a>
-        <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="active"{% endif %}>Profile</a>
-        {% if user.is_authenticated and user.role == 'admin' %}
-        <a href="{% url 'accounts_list' %}" {% if request.resolver_match.url_name == 'accounts_list' %}class="active"{% endif %}>Account Manager</a>
-        {% endif %}
-      </div>
-        <button onclick="return confirmLogout(event)" style="text-decoration: none; margin-top: auto;">← Logout</button>
-    </div>
+    {% include '_menu.html' %}
 
     <div class="main-content">
       <div class="header">

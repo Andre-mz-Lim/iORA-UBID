@@ -6,6 +6,7 @@ from django.db import models
 class User(AbstractUser):
     ROLE_CHOICES = [
         ('admin', 'Admin'),
+        ('management', 'Management'),
         ('hr', 'HR'),
         ('finance', 'Finance'),
         ('operations', 'Operations'),
@@ -32,6 +33,7 @@ class User(AbstractUser):
         """Return list of dashboard numbers this user can access"""
         ROLE_DASHBOARD_MAP = {
             'admin': [1, 2, 3, 4, 5, 6, 7, 8],
+            'management': [1, 2, 3, 4, 5, 6, 7, 8],
             'hr': [5, 7, 8],
             'finance': [5, 8],
             'operations': [2, 3, 4, 7],

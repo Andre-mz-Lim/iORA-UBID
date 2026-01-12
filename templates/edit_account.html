@@ -149,6 +149,7 @@
         <label class="form-label">Role / Department:</label>
         <select name="role" class="form-select" required>
           <option value="admin" {% if user_obj.role == 'admin' %}selected{% endif %}>Admin</option>
+          <option value="management" {% if user_obj.role == 'management' %}selected{% endif %}>Management</option>
           <option value="hr" {% if user_obj.role == 'hr' %}selected{% endif %}>HR</option>
           <option value="finance" {% if user_obj.role == 'finance' %}selected{% endif %}>Finance</option>
           <option value="operations" {% if user_obj.role == 'operations' %}selected{% endif %}>Operations</option>
