@@ -19,10 +19,6 @@
     pointer-events: none;
   }
 
-
-  /*
-  */
-
   .profile_container{
     display: flex;
     flex-direction: row;
@@ -146,24 +142,8 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
-
-   
-  }
-  @media screen and (max-width: 1080px) {
-    .form-grid {
-      display:block;
-    }
-
-    .profile_private{
-      height: auto;
-    }
   }
 
-  @media screen and (min-height: 552px) {
-    .profile_private{
-      height:auto;
-    }
-  }
   .form-group {
     display: flex;
     flex-direction: column;
@@ -216,6 +196,80 @@
     background-color: #6c757d;
     color: white;
   }
+
+  .pw-help {
+    width: 100%;
+    margin: 10px 0 0 0;
+    text-align: left;
+    font-size: 0.88rem;
+    color: #444;
+  }
+
+  .pw-rules {
+    margin: 8px 0 10px 0;
+    padding-left: 18px;
+  }
+
+  .pw-rules li {
+    margin: 4px 0;
+  }
+
+  .pw-rules li.ok { color: #15803d; }
+  .pw-rules li.bad { color: #b91c1c; }
+
+  .pw-meter {
+    height: 10px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .pw-meter > div {
+    height: 100%;
+    width: 0%;
+    transition: width 0.2s ease;
+    background: #ef4444;
+  }
+
+  .pw-label {
+    margin-top: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .pw-label span {
+    font-weight: 700;
+  }
+
+  /* Media queries */
+  @media screen and (min-height: 552px) {
+    .profile_private{
+      height: auto;
+    }
+  }
+
+  @media screen and (max-width: 1400px) {
+    .profile_container{
+      flex-direction: column;
+      align-items: center;
+      gap: 50px;
+    }
+
+    .profile_public{
+      width: 70vw;
+      height: auto;
+    }
+    
+    .profile_private{
+      width: 70vw;
+      height: auto;
+    }
+    
+    .form-grid {
+      display: block;
+    }
+  }
 </style>
 
   <div class="background-overlay"></div>
@@ -229,10 +283,21 @@
       <h3>User</h3>
       
       <div class="profile-pic-container">
-        <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp">
-        <button class="btn-edit">
-          <img src="{% static 'images/edit_icon.webp' %}" style="height:100%; width:100%; display:block;" alt="Edit"/>
-        </button>
+        {% if user.avatar %}
+          <img src="{{ user.avatar.url }}" alt="profile picture" class="pfp" id="currentAvatar">
+        {% else %}
+          <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp" id="currentAvatar">
+        {% endif %}
+
+        <!-- Hidden form triggered by pencil button -->
+        <form method="post" enctype="multipart/form-data" id="avatarForm" style="display:inline-block;">
+          {% csrf_token %}
+          <input type="hidden" name="avatar_only" value="1" />
+          <input type="file" id="avatarInput" name="avatar" accept="image/png,image/jpeg" style="display:none;">
+          <button class="btn-edit" type="button" id="editAvatarBtn" title="Change photo">
+            <img src="{% static 'images/edit_icon.webp' %}" style="height:100%; width:100%; display:block;" alt="Edit"/>
+          </button>
+        </form>
       </div>
 
       <div class="user-details-container">
@@ -245,7 +310,7 @@
             <strong>Email:</strong> <span>{{ user.email|default:'Not set' }}</span>
           </div>
           <div class="user-info-item">
-            <strong>Contact:</strong> <span>{{ user.profile.contact|default:'Not set' }}</span>
+            <strong>Contact:</strong> <span>{{ user.contact|default:'Not set' }}</span>
           </div>
         </div>
       </div>
@@ -258,22 +323,22 @@
         <div style="margin-bottom: 15px;">
           {% for message in messages %}
             <div style="padding: 12px; border-radius: 4px; margin-bottom: 10px;
-                        {% if message.tags == 'error' %}
-                          background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
-                        {% elif message.tags == 'success' %}
-                          background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
-                        {% else %}
-                          background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb;
-                        {% endif %}">
+              {% if message.tags == 'error' %}
+                background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+              {% elif message.tags == 'success' %}
+                background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+              {% else %}
+                background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb;
+              {% endif %}">
               {{ message }}
             </div>
           {% endfor %}
         </div>
       {% endif %}
 
-      <form method ="post">
+      <form method="post" id="profileForm">
        {% csrf_token %}
-
+      
         <div class="form-grid">
           <div class="form-group">
             <label class="field" for="first_name">First name:</label>
@@ -292,40 +357,207 @@
 
           <div class="form-group">
             <label class="field" for="contact">Contact:</label>
-            <input class="text_field" type="tel" id="contact" name="contact"value="{{ user.contact }}">
+            <input class="text_field" type="tel" id="contact" name="contact" value="{{ user.contact }}">
           </div>
 
           <div class="form-group">
             <label class="field" for="password">Password:</label>
             <input class="text_field" type="password" id="password" name="password" placeholder="Leave blank to keep current">
           </div>
-
+          
           <div class="form-group">
             <label class="field" for="confirm_password">Confirm Password:</label>
             <input class="text_field" type="password" id="confirm_password" name="confirm_password">
           </div>
-
-          <!--<div class="form-group">
-            <label class="field" for="employee_id">Employee ID:</label>
-            <input class="text_field" type="text" id="employee_id" name="employee_id">
-          </div>-->
+          
+          <div class="form-group full-width">
+            <div class="pw-help" id="pwHelp">
+              <div><strong>Password requirements</strong></div>
+              <ul class="pw-rules" id="pwRules">
+                <li class="bad" data-rule="len">8–16 characters</li>
+                <li class="bad" data-rule="upper">At least 1 uppercase letter</li>
+                <li class="bad" data-rule="lower">At least 1 lowercase letter</li>
+                <li class="bad" data-rule="digit">At least 1 number</li>
+                <li class="bad" data-rule="symbol">At least 1 symbol (e.g. !@#$%)</li>
+              </ul>
+          
+              <div class="pw-meter" aria-hidden="true">
+                <div id="pwBar"></div>
+              </div>
+              <div class="pw-label" id="pwLabel">Strength: <span>—</span></div>
+            </div>
+          </div>
 
           <div class="form-group">
             <label class="field" for="join_date">Join Date:</label>
-            <input class="text_field" type="date" id="join_date" name="join_date" value="{{ user.date_joined|date:'Y-m-d' }}"disabled>
+            <input class="text_field" type="date" id="join_date" name="join_date" value="{{ user.date_joined|date:'Y-m-d' }}" disabled>
           </div>
 
           <div class="form-group full-width">
             <label class="field" for="address">Address:</label>
-            <input class="text_field" type="text" id="address" name="address">
+            <input class="text_field" type="text" id="address" name="address" value="{{ user.address }}">
           </div>
 
           <div class="button-group">
-            <button class="btn btn-primary">Save Changes</button>
-            <button class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('profileForm').reset();">Cancel</button>
           </div>
         </div>
       </form>
     </div>
   </div>
+
+  <script>
+    (function () {
+      const pw = document.getElementById("password");
+      const pw2 = document.getElementById("confirm_password");
+  
+      const rulesEl = document.getElementById("pwRules");
+      const bar = document.getElementById("pwBar");
+      const label = document.getElementById("pwLabel")?.querySelector("span");
+  
+      if (!pw || !rulesEl || !bar || !label) return;
+  
+      function setRule(ruleName, ok) {
+        const li = rulesEl.querySelector(`[data-rule="${ruleName}"]`);
+        if (!li) return;
+        li.classList.toggle("ok", ok);
+        li.classList.toggle("bad", !ok);
+      }
+  
+      function scorePassword(value) {
+        const checks = {
+          len: value.length >= 8 && value.length <= 16,
+          upper: /[A-Z]/.test(value),
+          lower: /[a-z]/.test(value),
+          digit: /\d/.test(value),
+          symbol: /[^A-Za-z0-9]/.test(value),
+        };
+  
+        Object.entries(checks).forEach(([k, v]) => setRule(k, v));
+        const score = Object.values(checks).filter(Boolean).length; // 0..5
+        return { score };
+      }
+  
+      function paint(value) {
+        if (!value) {
+          bar.style.width = "0%";
+          bar.style.background = "#ef4444";
+          label.textContent = "—";
+          // Reset rules to red when empty
+          ["len","upper","lower","digit","symbol"].forEach(r => setRule(r, false));
+          return;
+        }
+  
+        const { score } = scorePassword(value);
+        const pct = (score / 5) * 100;
+        bar.style.width = pct + "%";
+  
+        if (score <= 1) {
+          bar.style.background = "#ef4444";
+          label.textContent = "Weak";
+        } else if (score <= 3) {
+          bar.style.background = "#f59e0b";
+          label.textContent = "Medium";
+        } else if (score === 4) {
+          bar.style.background = "#22c55e";
+          label.textContent = "Strong";
+        } else {
+          bar.style.background = "#16a34a";
+          label.textContent = "Very strong";
+        }
+      }
+  
+      pw.addEventListener("input", (e) => paint(e.target.value));
+      if (pw2) pw2.addEventListener("input", () => paint(pw.value));
+  
+      paint(pw.value || "");
+    })();
+
+    // Avatar upload preview and confirm
+    (function() {
+      const editBtn = document.getElementById('editAvatarBtn');
+      const fileInput = document.getElementById('avatarInput');
+      const avatarForm = document.getElementById('avatarForm');
+      const currentAvatar = document.getElementById('currentAvatar');
+  
+      // Create preview modal (simple circular preview, no zoom/drag)
+      const modal = document.createElement('div');
+      modal.id = 'avatarPreviewModal';
+      modal.style.cssText = 'position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 9999; background: rgba(0,0,0,0.5); padding: 20px;';
+  
+      const dialog = document.createElement('div');
+      dialog.style.cssText = 'background:white; padding:16px; border-radius:12px; max-width:420px; width:100%; text-align:center; display:flex; flex-direction:column; gap:12px; align-items:center;';
+  
+      // circular preview container
+      const previewSize = 300; // px
+      const previewWrap = document.createElement('div');
+      previewWrap.style.cssText = `width:${previewSize}px; height:${previewSize}px; border-radius:50%; overflow:hidden; position:relative; background:#f3f4f6; display:flex; align-items:center; justify-content:center;`;
+  
+      const previewImg = document.createElement('img');
+      previewImg.id = 'avatarPreviewImage';
+      previewImg.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+  
+      previewWrap.appendChild(previewImg);
+  
+      // buttons
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex; gap:10px; justify-content:center; margin-top:6px;';
+      const confirmBtn = document.createElement('button');
+      confirmBtn.textContent = 'Confirm';
+      confirmBtn.className = 'btn btn-primary';
+      const cancelBtn = document.createElement('button');
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.className = 'btn btn-secondary';
+      btnRow.appendChild(confirmBtn);
+      btnRow.appendChild(cancelBtn);
+  
+      dialog.appendChild(previewWrap);
+      dialog.appendChild(btnRow);
+      modal.appendChild(dialog);
+      document.body.appendChild(modal);
+  
+      let objectUrl = null;
+  
+      editBtn.addEventListener('click', () => fileInput.click());
+  
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const valid = ['image/png','image/jpeg'].includes(file.type);
+        if (!valid) {
+          alert('Only PNG and JPEG are allowed.');
+          fileInput.value = '';
+          return;
+        }
+  
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(file);
+        previewImg.src = objectUrl;
+        modal.style.display = 'flex';
+      });
+  
+      cancelBtn.addEventListener('click', (ev) => {
+        ev.preventDefault(); 
+        modal.style.display = 'none'; 
+        fileInput.value = ''; 
+        if (objectUrl) { 
+          URL.revokeObjectURL(objectUrl); 
+          objectUrl = null; 
+        }
+      });
+  
+      confirmBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        // submit the form to upload the selected file as-is
+        modal.style.display = 'none';
+        if (objectUrl) { 
+          URL.revokeObjectURL(objectUrl); 
+          objectUrl = null; 
+        }
+        avatarForm.submit();
+      });
+    })();
+  </script>
+  
 {% endblock %}
