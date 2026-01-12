@@ -25,117 +25,187 @@ Virtual Environment (venv)
 Run Project\
  python3 manage.py runserver
 
-ubid : contain settings.py to include rest framework\
-dashboards : Django app
+Access System at http://127.0.0.1:8000/
 
-To run vue application..
+iORA (Intelligent Operational Reporting & Analytics) is a web-based analytics dashboard system built with Django and Chart.js that enables organizations to upload Excel datasets and generate interactive operational insights.
 
-CMD
+The system supports role-based access, dynamic dashboards, data filtering, and searchable summaries, allowing users to monitor performance metrics across multiple business domains.
 
-cd iORA/dashboard
 
-npm run dev
 
-RBAC
+KEY FEATURES
 
-Style sheet:
+- Authentication & Role Management
 
-1. Login screen/ Create account:
+Secure login system
 
-<style>
-    body {
-      font-family: "Segoe UI", sans-serif;
-      background-color: #f8f9fa;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
-      gap: 30px;
-    }
+Admin and standard user roles
 
-    .logo {
-      width: 200px;
-      max-width: 40%;
-    }
+Session-based access control
 
-    .container { 
-      background-color: white;
-      padding: 40px 50px;
-      border-radius: 25px;
-      box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.1);
-      width: 100%;
-      max-width: 500px;
-      box-sizing: border-box;
-    }
+- Dynamic Dashboards
 
-    @media only screen and (min-width: 768px) {
-      .container {
-        padding: 50px 60px;
-      }
-    }
+Upload Excel files per dashboard
 
-    h1 {
-      text-align: center;
-      margin-bottom: 2rem;
-      margin-top: 0;
-      color: #333;
-      font-size: 1.8rem;
-    }
+Automatic data transformation and validation
 
-    .form-group {
-      display: flex;
-      align-items: center;
-      margin-bottom: 20px;
-    }
+Interactive charts using Chart.js
 
-    .field {
-      width: 100px;
-      text-align: right;
-      margin-right: 15px;
-      font-size: 0.95rem;
-      color: #333;
-    }
+- Flexible Time Aggregation
 
-    .text_field {
-      flex: 1;
-      padding: 8px 12px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      font-size: 0.95rem;
-      font-family: "Segoe UI", sans-serif;
-    }
+Monthly
 
-    .text_field:focus {
-      outline: none;
-      border-color: #666;
-    }
+Quarterly
 
-    .btn-container {
-      text-align: center;
-      margin-top: 30px;
-    }
+Yearly
 
-    .btn {
-      padding: 10px 40px;
-      border-radius: 5px;
-      box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
-      border: none;
-      background-color: white;
-      cursor: pointer;
-      font-size: 1rem;
-      transition: opacity 0.2s;
-    }
+- Advanced Search
 
-    .btn:hover {
-      opacity: 0.7;
-    }
+Order ID lookup (Dashboard 2)
 
-    a {
-      text-decoration: none;
-    }
-  </style>*/
+SKU & Item Name search (Dashboard 4)
 
-2. Main style sheet:
+- Cloud Storage Integration
+
+AWS S3 used for Excel file storage
+
+Secure download for admins
+
+- User Profile Management
+
+Editable profile information
+
+Avatar upload with default fallback image
+
+
+
+
+DASHBOARD SUMMARY 
+
+Dashboard 1 – Financial Health
+
+Revenue
+
+Net Profit
+
+Profit Margin
+
+Customer Acquisition Cost (CAC)
+
+
+Dashboard 2 – Order-to-Deliver Cycle
+
+Purchase Order Date
+
+Shipment Delivery Date
+
+Lead Time (Days)
+
+Order ID search (no long tables shown by default)
+
+
+Dashboard 3 – Inventory Turnover
+
+COGS
+
+Beginning & Ending Inventory
+
+Inventory Turnover Ratio
+
+
+Dashboard 4 – Demand-Supply Matching
+
+Product SKU
+
+Item Name (clothing products)
+
+Total Demand
+
+Total Supply
+
+Service Level (%)
+
+SKU / Item Name search
+
+Stockout period detection
+
+
+Dashboard 5 – Cost & Productivity
+
+Revenue vs Salary cost
+
+Labor cost percentage
+
+Department-level analysis
+
+
+Dashboard 6 - Marketing
+
+Total Impressions
+
+Total Clicks
+
+Total Conversions
+
+Overall CTR
+
+Conversion Rate
+
+Total Campaigns 
+
+Best Channel/Objective
+
+Compare performance by marketing channel/campaign objective
+
+Monthly performance trends
+
+Compare top performing campaigns
+
+
+Dashboard 7 – Sales Productivity
+
+Sales per square foot
+
+Sales per employee
+
+Transaction efficiency
+
+Outlet performance heatmaps
+
+Dashboard 8 - Core / Executive HR
+
+Headcount
+
+Average Age
+
+Total Salary
+
+Turnover Rate
+
+Absenteeism Rate
+
+Hired vs Left (by Month)
+
+
+
+- FILE UPLOAD RULES
+
+Each dashboard accepts Excel (.xlsx) files
+
+Files are uploaded and stored in dashboard-specific folders on S3
+
+Column names are flexible but must match required fields
+
+Errors are shown clearly if columns are missing
+
+
+
+- PROFILE IMAGE HANDLING
+
+Users can upload JPEG or PNG avatars
+
+If no avatar exists:
+
+A default static image is displayed
+
+Header avatar and profile page avatar stay synchronized

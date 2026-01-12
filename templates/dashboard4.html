@@ -107,33 +107,68 @@
       <canvas id="serviceLevelChart" height="80"></canvas>
     </div>
 
-    <!-- SKU summary table -->
-    {% if sku_rows %}
-    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
-      <h2 style="margin-bottom:8px;">SKU Summary</h2>
-      <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
-        <thead>
-          <tr>
-            {% for col in sku_columns %}
-            <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
-              {{ col }}
-            </th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in sku_rows %}
-          <tr>
-            {% for cell in row %}
-            <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
-              {{ cell }}
-            </td>
-            {% endfor %}
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+    <!-- Search Box -->
+    <form method="get" style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <input type="hidden" name="file" value="{{ selected_key }}">
+      <input type="hidden" name="agg" value="{{ selected_agg }}">
+
+      <input
+        type="text"
+        name="sku_search"
+        value="{{ sku_search }}"
+        placeholder="Search by SKU or Item Name"
+        style="padding:8px;border:1px solid #d1d5db;border-radius:6px;min-width:260px;"
+      >
+      <button
+        type="submit"
+        class="save-btn"
+        style="padding:8px 16px;border-radius:6px;border:none;outline:none;box-shadow:none;cursor:pointer;"
+      >
+        Search
+      </button>
+    </form>
+
+    <!-- SKU summary: show only when searched; otherwise show helper text. If searched and none found, show message -->
+    {% if sku_search %}
+      {% if sku_rows %}
+        <p style="font-size:0.85rem;color:#6b7280;margin:8px 0 12px 0;">
+          Showing results for <strong>"{{ sku_search }}"</strong> — {{ sku_rows|length }} result(s) found.
+        </p>
+
+        <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
+          <h2 style="margin-bottom:8px;">SKU Summary</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
+            <thead>
+              <tr>
+                {% for col in sku_columns %}
+                <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
+                  {{ col }}
+                </th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in sku_rows %}
+              <tr>
+                {% for cell in row %}
+                <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
+                  {{ cell }}
+                </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="margin-top:10px;font-size:0.9rem;color:#b91c1c;">
+          No result found for <strong>"{{ sku_search }}"</strong>.
+        </p>
+      {% endif %}
+    {% else %}
+      <p style="font-size:0.85rem;color:#6b7280;margin:8px 0 16px 0;">
+        Search by SKU or Item Name to view the SKU summary.
+      </p>
     {% endif %}
 
   {% else %}
@@ -266,13 +301,19 @@
   }
 
   // Auto-submit when filters change
-  document.getElementById('year-filter').addEventListener('change', function() {
-    this.closest('form').submit();
-  });
+  const yearFilter = document.getElementById('year-filter');
+  if (yearFilter) {
+    yearFilter.addEventListener('change', function() {
+      this.closest('form').submit();
+    });
+  }
 
-  document.getElementById('agg').addEventListener('change', function() {
-    this.closest('form').submit();
-  });
+  const aggSelect = document.getElementById('agg');
+  if (aggSelect) {
+    aggSelect.addEventListener('change', function() {
+      this.closest('form').submit();
+    });
+  }
 </script>
 {% endif %}
 {% endblock %}
