@@ -1,57 +1,278 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Dashboard 4 -
-iORA{% endblock %} {% block content %}
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Demand-Supply Matching - iORA{% endblock %}
+
+{% block content %}
 <div class="page-label">
-    <p>Dashboard 4</p>
-  </div>
-
-<div class="chart-container">
-  <h3>Sales Chart</h3>
-  <canvas id="salesChart"></canvas>
+  <p>Demand-Supply Matching</p>
 </div>
-{% endblock %} {% block extra_scripts %}
-<script>
-  const { createApp } = Vue;
 
-  createApp({
-    data() {
-      return {
-        userName: "Adi",
-        currentPage: "home",
-        charts: {},
-      };
+<div class="content-main">
+  {% if messages %}
+  <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+    {% for message in messages %}
+    <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                {% if message.tags == 'error' %}
+                  background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% elif message.tags == 'success' %}
+                  background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'warning' %}
+                  background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_data %}
+
+    {% if user.is_authenticated and user.role == 'admin' %}
+    <form method="get"
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <label for="file-select" style="font-weight:500;">Dataset:</label>
+      <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;min-width:220px;">
+        {% for f in files %}
+        <option value="{{ f.key }}" {% if f.key == selected_key %}selected{% endif %}>
+          {{ f.name }} ({{ f.last_modified|date:"Y-m-d H:i" }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
+
+    <!-- Time Filters (Available to all users) -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="agg" style="font-weight:500;">View:</label>
+      <select id="agg" name="agg" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="month" {% if selected_agg == 'month' %}selected{% endif %}>Monthly</option>
+        <option value="quarter" {% if selected_agg == 'quarter' %}selected{% endif %}>Quarterly</option>
+        <option value="year" {% if selected_agg == 'year' %}selected{% endif %}>Yearly</option>
+      </select>
+
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+    </form>
+
+    <!-- KPI Cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
+      <div style="background:linear-gradient(135deg,#4f46e5,#6366f1);border-radius:10px;padding:20px;color:white;box-shadow:0 4px 8px rgba(0,0,0,0.12);">
+        <div style="font-size:0.85rem;opacity:0.9;margin-bottom:6px;">Total Demand</div>
+        <div style="font-size:1.7rem;font-weight:700;">{{ total_demand }}</div>
+      </div>
+      <div style="background:linear-gradient(135deg,#22c55e,#16a34a);border-radius:10px;padding:20px;color:white;box-shadow:0 4px 8px rgba(0,0,0,0.12);">
+        <div style="font-size:0.85rem;opacity:0.9;margin-bottom:6px;">Total Supply</div>
+        <div style="font-size:1.7rem;font-weight:700;">{{ total_supply }}</div>
+      </div>
+      <div style="background:linear-gradient(135deg,#0ea5e9,#0284c7);border-radius:10px;padding:20px;color:white;box-shadow:0 4px 8px rgba(0,0,0,0.12);">
+        <div style="font-size:0.85rem;opacity:0.9;margin-bottom:6px;">Overall Service Level</div>
+        <div style="font-size:1.7rem;font-weight:700;">{{ overall_service_level }}%</div>
+      </div>
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <div style="font-size:0.85rem;color:#6b7280;margin-bottom:6px;">Stockout Periods</div>
+        <div style="font-size:0.95rem;color:#111827;">
+          {% if stockout_periods %}
+            {{ stockout_periods|join:", " }}
+          {% else %}
+            None 🎉
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Demand vs Supply Chart -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;">
+      <h2 style="margin-bottom:8px;">Demand vs Supply Over Time</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">
+        Aggregated {{ selected_agg }}ly across all SKUs
+      </p>
+      <canvas id="dsChart" height="90"></canvas>
+    </div>
+
+    <!-- Service Level Chart -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;">
+      <h2 style="margin-bottom:8px;">Service Level by Period</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">Target closer to 100%</p>
+      <canvas id="serviceLevelChart" height="80"></canvas>
+    </div>
+
+    <!-- SKU summary table -->
+    {% if sku_rows %}
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
+      <h2 style="margin-bottom:8px;">SKU Summary</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
+        <thead>
+          <tr>
+            {% for col in sku_columns %}
+            <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
+              {{ col }}
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in sku_rows %}
+          <tr>
+            {% for cell in row %}
+            <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
+              {{ cell }}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+  {% else %}
+    <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+      <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <h3 style="margin-bottom:8px;color:#374151;">No Data Available</h3>
+      <p style="color:#6b7280;">No file has been uploaded yet for Demand-Supply Matching (Dashboard 4).</p>
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <p style="margin-top:12px;color:#6b7280;">Upload an Excel file from the <a href="{% url 'main_page' %}" style="color:#2563eb;text-decoration:underline;">home page</a> to get started.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if has_data %}
+<script src="https://cdn.jsdelivr.net/npm/[email protected]/dist/chart.umd.min.js"></script>
+<script>
+  const dsLabels = {{ labels|safe }};
+  const dsDemand = {{ demand_data|safe }};
+  const dsSupply = {{ supply_data|safe }};
+  const dsGap = {{ gap_data|safe }};
+  const dsServiceLevel = {{ service_level_data|safe }};
+
+  // Demand vs Supply chart
+  const dsCtx = document.getElementById('dsChart').getContext('2d');
+  new Chart(dsCtx, {
+    type: 'bar',
+    data: {
+      labels: dsLabels,
+      datasets: [
+        {
+          label: 'Demand',
+          data: dsDemand,
+          backgroundColor: 'rgba(239, 68, 68, 0.6)',
+          borderColor: 'rgba(239, 68, 68, 1)',
+          borderWidth: 1,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Supply',
+          data: dsSupply,
+          backgroundColor: 'rgba(34, 197, 94, 0.6)',
+          borderColor: 'rgba(34, 197, 94, 1)',
+          borderWidth: 1,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Gap (Supply - Demand)',
+          data: dsGap,
+          type: 'line',
+          borderColor: 'rgb(59, 130, 246)',
+          backgroundColor: 'rgba(59, 130, 246, 0.1)',
+          borderWidth: 2,
+          tension: 0.3,
+          yAxisID: 'y'
+        }
+      ]
     },
-    mounted() {
-      this.initCharts();
-    },
-    methods: {
-      initCharts() {
-        const salesCtx = document.getElementById("salesChart");
-        this.charts.sales = new Chart(salesCtx, {
-          type: "bar",
-          data: {
-            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-            datasets: [
-              {
-                label: "Sales",
-                data: [12, 19, 3, 5, 2, 3],
-                backgroundColor: "rgba(54, 162, 235, 0.5)",
-                borderColor: "rgba(54, 162, 235, 1)",
-                borderWidth: 1,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            scales: {
-              y: {
-                beginAtZero: true,
-              },
-            },
-          },
-        });
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'top' }
       },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Quantity' },
+          ticks: {
+            callback: function(value) {
+              return value.toLocaleString();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Service level chart
+  const slCtx = document.getElementById('serviceLevelChart').getContext('2d');
+  new Chart(slCtx, {
+    type: 'line',
+    data: {
+      labels: dsLabels,
+      datasets: [{
+        label: 'Service Level (%)',
+        data: dsServiceLevel,
+        borderColor: 'rgb(245, 158, 11)',
+        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+        borderWidth: 3,
+        tension: 0.3,
+        fill: true
+      }]
     },
-  }).mount("#app");
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: true, position: 'top' }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          title: { display: true, text: 'Service Level (%)' },
+          ticks: {
+            callback: function(value) {
+              return value + '%';
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Download button handler (only if admin controls exist)
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      if (!selectedFile) {
+        alert('Please select a file to download');
+        return;
+      }
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Auto-submit when filters change
+  document.getElementById('year-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+
+  document.getElementById('agg').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
 </script>
+{% endif %}
 {% endblock %}

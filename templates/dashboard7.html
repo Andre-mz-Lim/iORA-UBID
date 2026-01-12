@@ -1,57 +1,373 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Dashboard 3 -
-iORA{% endblock %} {% block content %}
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sales Productivity & Efficiency - iORA{% endblock %}
+
+{% block content %}
 <div class="page-label">
-    <p>Dashboard 7</p>
-  </div>
-
-<div class="chart-container">
-  <h3>Sales Chart</h3>
-  <canvas id="salesChart"></canvas>
+  <p>Sales Productivity & Efficiency</p>
 </div>
-{% endblock %} {% block extra_scripts %}
-<script>
-  const { createApp } = Vue;
 
-  createApp({
-    data() {
-      return {
-        userName: "Adi",
-        currentPage: "home",
-        charts: {},
-      };
+<div class="content-main">
+  {% if messages %}
+  <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+    {% for message in messages %}
+    <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                {% if message.tags == 'error' %}
+                  background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% elif message.tags == 'success' %}
+                  background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'warning' %}
+                  background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_data %}
+
+    {% if user.is_authenticated and user.role == 'admin' %}
+    <form method="get"
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <label for="file-select" style="font-weight:500;">Dataset:</label>
+      <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+        {% for f in files %}
+        <option value="{{ f.key }}" {% if f.key == selected_key %}selected{% endif %}>
+          {{ f.name }} ({{ f.last_modified|date:"Y-m-d H:i" }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
+
+    <!-- Time Filters (Available to all users) -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+      
+      <label for="months-filter" style="font-weight:500;">View:</label>
+      <select id="months-filter" name="months" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
+        <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
+        <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
+      </select>
+
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+    </form>
+
+    <!-- KPI Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Total Sales</h4>
+        <p style="font-size:28px;font-weight:bold;color:#667eea;margin:10px 0;">{{ total_sales }}</p>
+        <span style="font-size:14px;color:#6b7280;">{{ total_outlets }} outlets</span>
+      </div>
+      
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Avg Sales per Sq Ft</h4>
+        <p style="font-size:28px;font-weight:bold;color:#667eea;margin:10px 0;">{{ avg_sales_per_sqft }}</p>
+        <span style="font-size:14px;color:#6b7280;">Top: {{ top_performer }}</span>
+      </div>
+      
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Avg Sales per Employee</h4>
+        <p style="font-size:28px;font-weight:bold;color:#667eea;margin:10px 0;">{{ avg_sales_per_employee }}</p>
+        <span style="font-size:14px;color:#6b7280;">Productivity metric</span>
+      </div>
+      
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Avg Transactions/Day</h4>
+        <p style="font-size:28px;font-weight:bold;color:#667eea;margin:10px 0;">{{ avg_txn_per_day }}</p>
+        <span style="font-size:14px;color:#6b7280;">Activity metric</span>
+      </div>
+    </div>
+
+    <!-- Heatmaps Row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+      <!-- Sales per Sq Ft Heatmap -->
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <h3 style="margin-bottom:16px;">Sales Efficiency per Sq Ft (Over Time)</h3>
+        <div id="salesPerSqFtHeatmap" style="width:100%;height:400px;"></div>
+      </div>
+      
+      <!-- Sales per Employee Heatmap -->
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <h3 style="margin-bottom:16px;">Sales Productivity per Employee (Over Time)</h3>
+        <div id="salesPerEmployeeHeatmap" style="width:100%;height:400px;"></div>
+      </div>
+    </div>
+
+    <!-- Avg Transactions Chart -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;">
+      <h3 style="margin-bottom:16px;">Average Transactions per Day by Outlet</h3>
+      <canvas id="avgTxnChart" height="120"></canvas>
+    </div>
+
+    <!-- Monthly Trend -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;">
+      <h3 style="margin-bottom:16px;">Monthly Sales Trend</h3>
+      <canvas id="monthlyTrendChart" height="120"></canvas>
+    </div>
+
+    <!-- Performance Summary Table -->
+    <section style="background:white;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.06);margin-bottom:24px;">
+      <h3 style="margin-bottom:16px;">Outlet Performance Summary (Averages)</h3>
+      <div style="overflow-x:auto;">
+        <table class="table" style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f9fafb;">
+              {% for col in columns %}
+              <th style="padding:12px;text-align:left;border-bottom:2px solid #e5e7eb;">
+                {{ col }}
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr style="border-bottom:1px solid #f3f4f6;">
+              {% for value in row %}
+              <td style="padding:12px;">{{ value }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    
+
+  {% else %}
+    <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+      <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <h3 style="margin-bottom:8px;color:#374151;">No Data Available</h3>
+      <p style="color:#6b7280;">No file has been uploaded yet for Sales Productivity Dashboard (Dashboard 7).</p>
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <p style="margin-top:12px;color:#6b7280;">Upload an Excel file from the <a href="{% url 'main_page' %}" style="color:#2563eb;text-decoration:underline;">home page</a> to get started.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if has_data %}
+<!-- Plotly for Heatmaps -->
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<!-- Chart.js for other charts -->
+<script src="https://cdn.jsdelivr.net/npm/[email protected]/dist/chart.umd.min.js"></script>
+
+<script>
+  // Heatmap 1: Sales per Sq Ft
+  const salesSqftTrace = {
+    z: {{ sales_sqft_matrix|safe }},
+    x: {{ heatmap_periods|safe }},
+    y: {{ heatmap_outlets|safe }},
+    type: 'heatmap',
+    colorscale: [
+      [0, '#fee2e2'],      // Light red (low)
+      [0.25, '#fecaca'],
+      [0.5, '#fca5a5'],
+      [0.75, '#f87171'],
+      [1, '#dc2626']       // Dark red (high)
+    ],
+    hovertemplate: 'Outlet: %{y}<br>Period: %{x}<br>Sales/SqFt: $%{z:.2f}<extra></extra>',
+    showscale: true,
+    colorbar: {
+      title: '$/SqFt',
+      thickness: 15,
+      len: 0.7
+    }
+  };
+
+  const salesSqftLayout = {
+    title: '',
+    xaxis: {
+      title: 'Period',
+      side: 'bottom'
     },
-    mounted() {
-      this.initCharts();
+    yaxis: {
+      title: 'Outlet'
     },
-    methods: {
-      initCharts() {
-        const salesCtx = document.getElementById("salesChart");
-        this.charts.sales = new Chart(salesCtx, {
-          type: "bar",
-          data: {
-            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-            datasets: [
-              {
-                label: "Sales",
-                data: [12, 19, 3, 5, 2, 3],
-                backgroundColor: "rgba(54, 162, 235, 0.5)",
-                borderColor: "rgba(54, 162, 235, 1)",
-                borderWidth: 1,
-              },
-            ],
+    margin: { t: 20, b: 80, l: 120, r: 80 },
+    height: 400
+  };
+
+  Plotly.newPlot('salesPerSqFtHeatmap', [salesSqftTrace], salesSqftLayout, { responsive: true });
+
+  // Heatmap 2: Sales per Employee
+  const salesEmployeeTrace = {
+    z: {{ sales_employee_matrix|safe }},
+    x: {{ heatmap_periods|safe }},
+    y: {{ heatmap_outlets|safe }},
+    type: 'heatmap',
+    colorscale: [
+      [0, '#dbeafe'],      // Light blue (low)
+      [0.25, '#93c5fd'],
+      [0.5, '#60a5fa'],
+      [0.75, '#3b82f6'],
+      [1, '#1d4ed8']       // Dark blue (high)
+    ],
+    hovertemplate: 'Outlet: %{y}<br>Period: %{x}<br>Sales/Employee: $%{z:,.0f}<extra></extra>',
+    showscale: true,
+    colorbar: {
+      title: '$/Employee',
+      thickness: 15,
+      len: 0.7
+    }
+  };
+
+  const salesEmployeeLayout = {
+    title: '',
+    xaxis: {
+      title: 'Period',
+      side: 'bottom'
+    },
+    yaxis: {
+      title: 'Outlet'
+    },
+    margin: { t: 20, b: 80, l: 120, r: 80 },
+    height: 400
+  };
+
+  Plotly.newPlot('salesPerEmployeeHeatmap', [salesEmployeeTrace], salesEmployeeLayout, { responsive: true });
+
+  // Average Transactions per Day Chart (Bar)
+  const avgTxnCtx = document.getElementById('avgTxnChart');
+  if (avgTxnCtx) {
+    new Chart(avgTxnCtx.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: {{ outlet_labels|safe }},
+        datasets: [{
+          label: 'Avg Transactions per Day',
+          data: {{ avg_txn_per_day_data|safe }},
+          backgroundColor: 'rgba(251, 146, 60, 0.8)',
+          borderColor: 'rgb(251, 146, 60)',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(value) {
+                return value.toFixed(1);
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // Monthly Trend Chart
+  const monthlyTrendCtx = document.getElementById('monthlyTrendChart');
+  if (monthlyTrendCtx) {
+    new Chart(monthlyTrendCtx.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: {{ monthly_labels|safe }},
+        datasets: [{
+          label: 'Total Sales',
+          data: {{ monthly_sales|safe }},
+          borderColor: 'rgb(102, 126, 234)',
+          backgroundColor: 'rgba(102, 126, 234, 0.1)',
+          tension: 0.4,
+          fill: true,
+          borderWidth: 3,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Transactions',
+          data: {{ monthly_transactions|safe }},
+          borderColor: 'rgb(16, 185, 129)',
+          backgroundColor: 'rgba(16, 185, 129, 0.1)',
+          tension: 0.4,
+          fill: true,
+          borderWidth: 3,
+          yAxisID: 'y1'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        interaction: {
+          mode: 'index',
+          intersect: false,
+        },
+        scales: {
+          y: {
+            type: 'linear',
+            display: true,
+            position: 'left',
+            title: { display: true, text: 'Sales ($)' },
+            ticks: {
+              callback: function(value) {
+                return '$' + value.toLocaleString();
+              }
+            }
           },
-          options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            scales: {
-              y: {
-                beginAtZero: true,
-              },
+          y1: {
+            type: 'linear',
+            display: true,
+            position: 'right',
+            title: { display: true, text: 'Transactions' },
+            grid: {
+              drawOnChartArea: false,
             },
           },
-        });
-      },
-    },
-  }).mount("#app");
+        }
+      }
+    });
+  }
+
+  // Download button handler (only if admin controls exist)
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      
+      if (!selectedFile) {
+        alert('Please select a file to download');
+        return;
+      }
+      
+      // Build download URL
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      
+      // Trigger download
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Auto-submit when filters change
+  document.getElementById('year-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+
+  document.getElementById('months-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
 </script>
+{% endif %}
 {% endblock %}

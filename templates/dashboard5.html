@@ -1,55 +1,345 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Dashboard 5 -
-iORA{% endblock %} {% block content %}
-<p>Dashboard > Dashboard 5</p>
+{% extends "base.html" %}
+{% load static %}
 
-<div class="chart-container">
-  <h3>Sales Chart</h3>
-  <canvas id="salesChart"></canvas>
+{% block title %}Cost & Productivity - iORA{% endblock %}
+
+{% block content %}
+<div class="page-label">
+  <p>Cost & Productivity</p>
 </div>
-{% endblock %} {% block extra_scripts %}
-<script>
-  const { createApp } = Vue;
 
-  createApp({
-    data() {
-      return {
-        userName: "Adi",
-        currentPage: "home",
-        charts: {},
-      };
+<div class="content-main">
+  {% if messages %}
+  <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+    {% for message in messages %}
+    <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                {% if message.tags == 'error' %}
+                  background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% elif message.tags == 'success' %}
+                  background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'warning' %}
+                  background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_data %}
+
+    {% if user.is_authenticated and user.role == 'admin' %}
+    <form method="get"
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <label for="file-select" style="font-weight:500;">Dataset:</label>
+      <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+        {% for f in files %}
+        <option value="{{ f.key }}" {% if f.key == selected_key %}selected{% endif %}>
+          {{ f.name }} ({{ f.last_modified|date:"Y-m-d H:i" }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
+
+    <!-- Time Filters -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+      
+      <label for="months-filter" style="font-weight:500;">View:</label>
+      <select id="months-filter" name="months" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
+        <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
+        <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
+      </select>
+
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+    </form>
+
+    <!-- Summary Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+      <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Total Departments</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ departments|length }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Latest Period</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ latest_period }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Periods Tracked</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ periods|length }}</div>
+      </div>
+    </div>
+
+    <!-- Chart 1: Revenue per Dollar Spent -->
+    <div
+      style="
+        background:white;
+        border-radius:10px;
+        padding:20px;
+        box-shadow:0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom:24px;
+      "
+    >
+      <h2 style="margin-bottom:8px;">Revenue per Dollar Spent by Department</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">Period: {{ latest_period }} | Higher is better</p>
+      <canvas id="revenuePerDollarChart" height="80"></canvas>
+    </div>
+
+    <!-- Chart 2: Labor Cost Percentage -->
+    <div
+      style="
+        background:white;
+        border-radius:10px;
+        padding:20px;
+        box-shadow:0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom:24px;
+      "
+    >
+      <h2 style="margin-bottom:8px;">Labor Cost as % of Revenue</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">Period: {{ latest_period }} | Lower is better</p>
+      <canvas id="laborCostChart" height="80"></canvas>
+    </div>
+
+    <!-- Chart 3: Revenue vs Salaries Comparison -->
+    <div
+      style="
+        background:white;
+        border-radius:10px;
+        padding:20px;
+        box-shadow:0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom:24px;
+      "
+    >
+      <h2 style="margin-bottom:8px;">Revenue vs Salaries by Department</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">Period: {{ latest_period }}</p>
+      <canvas id="comparisonChart" height="80"></canvas>
+    </div>
+
+    <!-- Detail Table -->
+    <!--<section
+      style="
+        background:white;
+        border-radius:10px;
+        padding:20px;
+        box-shadow:0 1px 4px rgba(0,0,0,0.06);
+      "
+    >
+      <h3 style="margin-bottom:16px;">Detailed Data Table</h3>
+      <div style="overflow-x:auto;">
+        <table class="table" style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#f9fafb;">
+              {% for col in columns %}
+              <th style="padding:12px;text-align:left;border-bottom:2px solid #e5e7eb;text-transform:capitalize;">
+                {{ col|title }}
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr style="border-bottom:1px solid #f3f4f6;">
+              {% for value in row %}
+              <td style="padding:12px;">
+                {% if forloop.counter > 2 and forloop.counter <= 6 %}
+                  {{ value|floatformat:2 }}
+                {% else %}
+                  {{ value }}
+                {% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section> -->
+
+  {% else %}
+    <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+      <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <h3 style="margin-bottom:8px;color:#374151;">No Data Available</h3>
+      <p style="color:#6b7280;">No file has been uploaded yet for Cost & Productivity (Dashboard 5).</p>
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <p style="margin-top:12px;color:#6b7280;">Upload an Excel file from the <a href="{% url 'main_page' %}" style="color:#2563eb;text-decoration:underline;">home page</a> to get started.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if has_data %}
+<script src="https://cdn.jsdelivr.net/npm/[email protected]/dist/chart.umd.min.js"></script>
+<script>
+  // Chart 1: Revenue per Dollar Spent
+  const ctx1 = document.getElementById('revenuePerDollarChart').getContext('2d');
+  new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: {{ revenue_per_dollar_labels|safe }},
+      datasets: [{
+        label: 'Revenue per Dollar Spent',
+        data: {{ revenue_per_dollar_data|safe }},
+        backgroundColor: 'rgba(16, 185, 129, 0.6)',
+        borderColor: 'rgba(16, 185, 129, 1)',
+        borderWidth: 1
+      }]
     },
-    mounted() {
-      this.initCharts();
-    },
-    methods: {
-      initCharts() {
-        const salesCtx = document.getElementById("salesChart");
-        this.charts.sales = new Chart(salesCtx, {
-          type: "bar",
-          data: {
-            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-            datasets: [
-              {
-                label: "Sales",
-                data: [12, 19, 3, 5, 2, 3],
-                backgroundColor: "rgba(54, 162, 235, 0.5)",
-                borderColor: "rgba(54, 162, 235, 1)",
-                borderWidth: 1,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            scales: {
-              y: {
-                beginAtZero: true,
-              },
-            },
-          },
-        });
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return '$' + context.parsed.y.toFixed(2) + ' per $1 spent';
+            }
+          }
+        }
       },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Revenue per Dollar ($)' },
+          ticks: {
+            callback: function(value) {
+              return '$' + value.toFixed(2);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Chart 2: Labor Cost %
+  const ctx2 = document.getElementById('laborCostChart').getContext('2d');
+  new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: {{ labor_cost_labels|safe }},
+      datasets: [{
+        label: 'Labor Cost %',
+        data: {{ labor_cost_data|safe }},
+        backgroundColor: 'rgba(239, 68, 68, 0.6)',
+        borderColor: 'rgba(239, 68, 68, 1)',
+        borderWidth: 1
+      }]
     },
-  }).mount("#app");
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return context.parsed.y.toFixed(2) + '%';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Labor Cost (%)' },
+          ticks: {
+            callback: function(value) {
+              return value.toFixed(1) + '%';
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Chart 3: Revenue vs Salaries Comparison
+  const ctx3 = document.getElementById('comparisonChart').getContext('2d');
+  new Chart(ctx3, {
+    type: 'bar',
+    data: {
+      labels: {{ dept_labels|safe }},
+      datasets: [
+        {
+          label: 'Total Revenue',
+          data: {{ dept_revenue|safe }},
+          backgroundColor: 'rgba(37, 99, 235, 0.6)',
+          borderColor: 'rgba(37, 99, 235, 1)',
+          borderWidth: 1
+        },
+        {
+          label: 'Total Salaries',
+          data: {{ dept_salaries|safe }},
+          backgroundColor: 'rgba(251, 146, 60, 0.6)',
+          borderColor: 'rgba(251, 146, 60, 1)',
+          borderWidth: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: true, position: 'top' },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Amount ($)' },
+          ticks: {
+            callback: function(value) {
+              return '$' + value.toLocaleString();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Download button handler (only if admin controls exist)
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      
+      if (!selectedFile) {
+        alert('Please select a file to download');
+        return;
+      }
+      
+      // Build download URL
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      
+      // Trigger download
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Filter handling - submit the form when filters change
+  document.getElementById('year-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+
+  document.getElementById('months-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
 </script>
+{% endif %}
 {% endblock %}

@@ -1,7 +1,6 @@
 from django.apps import AppConfig
 
 
-class DashboardsConfig(AppConfig):
+class UbidConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    name = 'dashboards'
-# class
+    name = 'ubid'

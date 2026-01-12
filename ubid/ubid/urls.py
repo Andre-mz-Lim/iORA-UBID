@@ -1,3 +1,4 @@
+#ubid/urls.py
 """
 URL configuration for ubid project.
 
@@ -17,6 +18,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from dashboards import views  # Import views from the dashboards app
+from django.conf import settings
+from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -24,8 +27,8 @@ urlpatterns = [
     path('', include('dashboards.urls')),
     path('login/', views.login, name='login'),  # URL for the login page
     path('create/', views.create_account, name='create_account'),
-    path('erp/', views.erp_dashboard, name='erp'),
-    path('crm/', views.crm_dashboard, name='crm'),
+    path('erp/', views.dashboard1, name='dashboard1'),
+    path('crm/', views.dashboard2, name='dashboard2'),
     path('dashboard3/', views.dashboard3, name='dashboard3'),
     path('dashboard4/', views.dashboard4, name='dashboard4'),
     path('dashboard5/', views.dashboard5, name='dashboard5'),
@@ -33,5 +36,10 @@ urlpatterns = [
     path('dashboard7/', views.dashboard7, name='dashboard7'),
     path('dashboard8/', views.dashboard8, name='dashboard8'),
     path('profile/', views.profile, name='profile'),
+
 ]
+
+# Serve media files during development
+if settings.DEBUG and getattr(settings, 'MEDIA_URL', None) and getattr(settings, 'MEDIA_ROOT', None):
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

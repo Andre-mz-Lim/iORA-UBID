@@ -1,55 +1,469 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Dashboard 6 -
-iORA{% endblock %} {% block content %}
-<p>Dashboard > Dashboard 6</p>
+{% extends "base.html" %}
+{% load static %}
 
-<div class="chart-container">
-  <h3>Sales Chart</h3>
-  <canvas id="salesChart"></canvas>
+{% block title %}Marketing Performance - iORA{% endblock %}
+
+{% block content %}
+<div class="page-label">
+  <p>Marketing Performance</p>
 </div>
-{% endblock %} {% block extra_scripts %}
-<script>
-  const { createApp } = Vue;
 
-  createApp({
-    data() {
-      return {
-        userName: "Adi",
-        currentPage: "home",
-        charts: {},
-      };
-    },
-    mounted() {
-      this.initCharts();
-    },
-    methods: {
-      initCharts() {
-        const salesCtx = document.getElementById("salesChart");
-        this.charts.sales = new Chart(salesCtx, {
-          type: "bar",
-          data: {
-            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-            datasets: [
-              {
-                label: "Sales",
-                data: [12, 19, 3, 5, 2, 3],
-                backgroundColor: "rgba(54, 162, 235, 0.5)",
-                borderColor: "rgba(54, 162, 235, 1)",
-                borderWidth: 1,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: true,
-            scales: {
-              y: {
-                beginAtZero: true,
-              },
+<div class="content-main">
+  {% if messages %}
+  <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+    {% for message in messages %}
+    <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                {% if message.tags == 'error' %}
+                  background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% elif message.tags == 'success' %}
+                  background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'warning' %}
+                  background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_data %}
+
+    {% if user.is_authenticated and user.role == 'admin' %}
+    <form method="get"
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <label for="file-select" style="font-weight:500;">Dataset:</label>
+      <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;">
+        {% for f in files %}
+        <option value="{{ f.key }}" {% if f.key == selected_key %}selected{% endif %}>
+          {{ f.name }} ({{ f.last_modified|date:"Y-m-d H:i" }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
+
+    <!-- Time Filters -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+      
+      <label for="months-filter" style="font-weight:500;">View:</label>
+      <select id="months-filter" name="months" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all" {% if selected_months == 'all' %}selected{% endif %}>All Months</option>
+        <option value="12" {% if selected_months == '12' %}selected{% endif %}>Last 12 Months</option>
+        <option value="6" {% if selected_months == '6' %}selected{% endif %}>Last 6 Months</option>
+      </select>
+
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+    </form>
+
+    <!-- KPI Summary Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px;">
+      <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Total Impressions</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ total_impressions }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Total Clicks</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ total_clicks }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Total Conversions</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ total_conversions }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Overall CTR</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ overall_ctr }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Conversion Rate</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ overall_conversion_rate }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); border-radius: 10px; padding: 20px; color: white; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 8px;">Total Campaigns</div>
+        <div style="font-size: 2rem; font-weight: bold;">{{ total_campaigns }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); border-radius: 10px; padding: 20px; color: #333; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.8; margin-bottom: 8px;">Best Channel</div>
+        <div style="font-size: 1.5rem; font-weight: bold;">{{ best_channel }}</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); border-radius: 10px; padding: 20px; color: #333; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="font-size: 0.875rem; opacity: 0.8; margin-bottom: 8px;">Best Objective</div>
+        <div style="font-size: 1.5rem; font-weight: bold;">{{ best_objective }}</div>
+      </div>
+    </div>
+
+    <!-- Performance by Channel Chart -->
+    <div style="background:white; border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:24px;">
+      <h2 style="margin-bottom:8px;">Performance by Marketing Channel</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">Click-through Rate and Conversions by Channel</p>
+      <canvas id="channelPerformanceChart" height="80"></canvas>
+    </div>
+
+    <!-- Performance by Objective Chart -->
+    <div style="background:white; border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:24px;">
+      <h2 style="margin-bottom:8px;">Performance by Campaign Objective</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">Conversions by Campaign Type</p>
+      <div style="max-width:600px; margin-left:auto; margin-right:auto;">
+        <canvas id="objectiveChart" height="60"></canvas>
+      </div>
+    </div>
+
+    <!-- Monthly Trend Chart -->
+    <div style="background:white; border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:24px;">
+      <h2 style="margin-bottom:8px;">Monthly Performance Trends</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">Impressions, Clicks, and Conversions Over Time</p>
+      <canvas id="monthlyTrendChart" height="80"></canvas>
+    </div>
+
+    <!-- Top Performing Campaigns -->
+    <div style="background:white; border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:24px;">
+      <h2 style="margin-bottom:16px;">Top 5 Performing Campaigns</h2>
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse: collapse;">
+          <thead>
+            <tr style="background:#f9fafb; border-bottom: 2px solid #e5e7eb;">
+              <th style="padding:12px; text-align:left;">Campaign Name</th>
+              <th style="padding:12px; text-align:left;">Channel</th>
+              <th style="padding:12px; text-align:right;">Conversions</th>
+              <th style="padding:12px; text-align:right;">CTR</th>
+              <th style="padding:12px; text-align:right;">Conversion Rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for campaign in top_campaigns_data %}
+            <tr style="border-bottom: 1px solid #e5e7eb;">
+              <td style="padding:12px;">{{ campaign.name }}</td>
+              <td style="padding:12px;">
+                <span style="background:#e0e7ff; color:#4338ca; padding:4px 8px; border-radius:4px; font-size:0.875rem;">
+                  {{ campaign.channel }}
+                </span>
+              </td>
+              <td style="padding:12px; text-align:right; font-weight:600;">{{ campaign.conversions }}</td>
+              <td style="padding:12px; text-align:right;">{{ campaign.ctr }}</td>
+              <td style="padding:12px; text-align:right;">{{ campaign.conversion_rate }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  {% else %}
+    <div
+      style="
+        background:white;
+        border-radius:10px;
+        padding:40px;
+        text-align:center;
+        box-shadow:0 2px 8px rgba(0,0,0,0.08);
+      "
+    >
+      <div style="font-size:3rem;margin-bottom:16px;">📊</div>
+      <h2 style="margin-bottom:12px;color:#374151;">No Marketing Data Available</h2>
+      <p style="color:#6b7280;margin-bottom:24px;">
+        Upload marketing campaign data to start tracking performance metrics.
+      </p>
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <p style="color:#6b7280;font-size:0.875rem;background:#f3f4f6;padding:16px;border-radius:8px;text-align:left;">
+        <strong>Expected Excel Format:</strong><br>
+        Columns: Campaign Name, Channel, Campaign Objective, Start Date, End Date, 
+        Impressions, Clicks, Conversions<br><br>
+        <strong>Example:</strong><br>
+        - Campaign Name: "Spring Sale 2024"<br>
+        - Channel: "Google Ads" / "Meta" / "Email" / "LinkedIn"<br>
+        - Campaign Objective: "Awareness" / "Leads" / "Sales"<br>
+        - Start Date: 2024-01-15<br>
+        - End Date: 2024-01-31<br>
+        - Impressions: 50000<br>
+        - Clicks: 2500<br>
+        - Conversions: 150
+      </p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Auto-submit form when filters change
+    const yearFilter = document.getElementById('year-filter');
+    const monthsFilter = document.getElementById('months-filter');
+    
+    if (yearFilter) {
+      yearFilter.addEventListener('change', function() {
+        this.form.submit();
+      });
+    }
+    
+    if (monthsFilter) {
+      monthsFilter.addEventListener('change', function() {
+        this.form.submit();
+      });
+    }
+
+    {% if has_data %}
+    
+    // Channel Performance Chart (Grouped Bar + Line)
+    const channelCtx = document.getElementById('channelPerformanceChart');
+    if (channelCtx) {
+      new Chart(channelCtx, {
+        type: 'bar',
+        data: {
+          labels: {{ channel_labels|safe }},
+          datasets: [
+            {
+              label: 'Impressions',
+              data: {{ channel_impressions|safe }},
+              backgroundColor: 'rgba(102, 126, 234, 0.7)',
+              borderColor: 'rgba(102, 126, 234, 1)',
+              borderWidth: 2,
+              yAxisID: 'y'
             },
+            {
+              label: 'Clicks',
+              data: {{ channel_clicks|safe }},
+              backgroundColor: 'rgba(118, 75, 162, 0.7)',
+              borderColor: 'rgba(118, 75, 162, 1)',
+              borderWidth: 2,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Conversions',
+              data: {{ channel_conversions|safe }},
+              backgroundColor: 'rgba(255, 99, 132, 0.7)',
+              borderColor: 'rgba(255, 99, 132, 1)',
+              borderWidth: 2,
+              yAxisID: 'y'
+            },
+            {
+              label: 'CTR (%)',
+              data: {{ channel_ctr|safe }},
+              type: 'line',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              backgroundColor: 'rgba(75, 192, 192, 0.2)',
+              borderWidth: 3,
+              fill: false,
+              yAxisID: 'y1',
+              tension: 0.4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          interaction: {
+            mode: 'index',
+            intersect: false
           },
-        });
-      },
-    },
-  }).mount("#app");
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top'
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.dataset.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  if (context.dataset.yAxisID === 'y1') {
+                    label += context.parsed.y.toFixed(2) + '%';
+                  } else {
+                    label += context.parsed.y.toLocaleString();
+                  }
+                  return label;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: 'Count'
+              },
+              ticks: {
+                callback: function(value) {
+                  return value.toLocaleString();
+                }
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: 'CTR (%)'
+              },
+              grid: {
+                drawOnChartArea: false
+              },
+              ticks: {
+                callback: function(value) {
+                  return value.toFixed(1) + '%';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Performance by Objective Chart (Doughnut)
+    const objectiveCtx = document.getElementById('objectiveChart');
+    if (objectiveCtx) {
+      new Chart(objectiveCtx, {
+        type: 'doughnut',
+        data: {
+          labels: {{ objective_labels|safe }},
+          datasets: [{
+            label: 'Conversions',
+            data: {{ objective_conversions|safe }},
+            backgroundColor: [
+              'rgba(102, 126, 234, 0.8)',
+              'rgba(118, 75, 162, 0.8)',
+              'rgba(240, 147, 251, 0.8)',
+              'rgba(79, 172, 254, 0.8)',
+              'rgba(67, 233, 123, 0.8)'
+            ],
+            borderColor: [
+              'rgba(102, 126, 234, 1)',
+              'rgba(118, 75, 162, 1)',
+              'rgba(240, 147, 251, 1)',
+              'rgba(79, 172, 254, 1)',
+              'rgba(67, 233, 123, 1)'
+            ],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              position: 'right'
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  label += context.parsed.toLocaleString() + ' conversions';
+                  return label;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Monthly Trend Chart (Line)
+    const monthlyCtx = document.getElementById('monthlyTrendChart');
+    if (monthlyCtx) {
+      new Chart(monthlyCtx, {
+        type: 'line',
+        data: {
+          labels: {{ monthly_labels|safe }},
+          datasets: [
+            {
+              label: 'Impressions',
+              data: {{ monthly_impressions|safe }},
+              borderColor: 'rgba(102, 126, 234, 1)',
+              backgroundColor: 'rgba(102, 126, 234, 0.1)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.4
+            },
+            {
+              label: 'Clicks',
+              data: {{ monthly_clicks|safe }},
+              borderColor: 'rgba(118, 75, 162, 1)',
+              backgroundColor: 'rgba(118, 75, 162, 0.1)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.4
+            },
+            {
+              label: 'Conversions',
+              data: {{ monthly_conversions|safe }},
+              borderColor: 'rgba(255, 99, 132, 1)',
+              backgroundColor: 'rgba(255, 99, 132, 0.1)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top'
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.dataset.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  label += context.parsed.y.toLocaleString();
+                  return label;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return value.toLocaleString();
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Download button functionality
+    const downloadBtn = document.getElementById('download-btn');
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', function() {
+        const selectedKey = document.getElementById('file-select').value;
+        if (selectedKey) {
+          window.location.href = `/download-file/?key=${encodeURIComponent(selectedKey)}`;
+        }
+      });
+    }
+
+    {% endif %}
+  });
 </script>
 {% endblock %}

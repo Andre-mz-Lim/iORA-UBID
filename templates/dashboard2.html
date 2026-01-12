@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Order-to-Deliver Cycle - iORA{% endblock %}
+
+{% block content %}
+<div class="page-label">
+  <p>Order-to-Deliver Cycle</p>
+</div>
+
+<div class="content-main">
+  {% if messages %}
+  <div style="position: fixed; top: 20px; right: 20px; z-index: 1000; max-width: 400px;">
+    {% for message in messages %}
+    <div style="padding: 15px; border-radius: 4px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                {% if message.tags == 'error' %}
+                  background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
+                {% elif message.tags == 'success' %}
+                  background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
+                {% elif message.tags == 'warning' %}
+                  background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+                {% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_data %}
+
+    {% if user.is_authenticated and user.role == 'admin' %}
+    <form method="get"
+          style="margin-bottom:16px;display:flex;gap:8px;align-items:center;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+      <label for="file-select" style="font-weight:500;">Dataset:</label>
+      <select id="file-select" name="file" style="padding:6px;border:1px solid #d1d5db;border-radius:4px;min-width:220px;">
+        {% for f in files %}
+        <option value="{{ f.key }}" {% if f.key == selected_key %}selected{% endif %}>
+          {{ f.name }} ({{ f.last_modified|date:"Y-m-d H:i" }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="save-btn" id="load-btn">Load</button>
+      <button type="button" class="button" id="download-btn">Download</button>
+    </form>
+    {% endif %}
+
+    <!-- Time Filters (Available to all users) -->
+    <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <label for="year-filter" style="font-weight:500;">Year:</label>
+      <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="all">All Years</option>
+        {% for year in available_years %}
+        <option value="{{ year }}" {% if year|stringformat:"s" == selected_year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="agg" style="font-weight:500;">View:</label>
+      <select id="agg" name="agg" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
+        <option value="month" {% if selected_agg == 'month' %}selected{% endif %}>Monthly</option>
+        <option value="quarter" {% if selected_agg == 'quarter' %}selected{% endif %}>Quarterly</option>
+        <option value="year" {% if selected_agg == 'year' %}selected{% endif %}>Yearly</option>
+      </select>
+
+      <!-- Hidden field to preserve file selection -->
+      <input type="hidden" name="file" value="{{ selected_key }}">
+      <!-- Preserve order search if exists -->
+      {% if order_search %}
+      <input type="hidden" name="order_id" value="{{ order_search }}">
+      {% endif %}
+    </form>
+
+    <!-- KPI Cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Total Orders</h4>
+        <p style="font-size:28px;font-weight:bold;color:#4f46e5;margin:10px 0;">{{ total_orders }}</p>
+      </div>
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
+        <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Avg Lead Time (Days)</h4>
+        <p style="font-size:28px;font-weight:bold;color:#4f46e5;margin:10px 0;">{{ overall_avg_lead_time }}</p>
+      </div>
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <h4 style="margin:0 0 6px 0;color:#6b7280;font-size:14px;font-weight:normal;">Fastest Period</h4>
+        <p style="font-size:14px;color:#111827;margin:0;">{{ fastest_period }}</p>
+      </div>
+      <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <h4 style="margin:0 0 6px 0;color:#6b7280;font-size:14px;font-weight:normal;">Slowest Period</h4>
+        <p style="font-size:14px;color:#111827;margin:0;">{{ slowest_period }}</p>
+      </div>
+    </div>
+
+    <!-- Main Chart -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;">
+      <h2 style="margin-bottom:8px;">Average Lead Time & Order Volume</h2>
+      <p style="color:#6b7280;font-size:0.875rem;margin-bottom:16px;">
+        Aggregated {{ selected_agg }}ly by purchase order date
+      </p>
+      <canvas id="otdChart" height="90"></canvas>
+    </div>
+
+    <!-- Order Lookup (Search by Order ID) -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
+      <h2 style="margin-bottom:8px;">Order Lookup</h2>
+
+      <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
+        <!-- keep currently selected dataset and agg when searching -->
+        <input type="hidden" name="file" value="{{ selected_key }}">
+        <input type="hidden" name="agg" value="{{ selected_agg }}">
+
+        <label for="order_id" style="font-size:0.9rem;color:#374151;font-weight:500;">Order ID:</label>
+        <input
+          type="text"
+          id="order_id"
+          name="order_id"
+          value="{{ order_search }}"
+          placeholder="Enter full or partial Order ID"
+          style="padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;min-width:220px;font-size:0.9rem;"
+        />
+        <button type="submit" class="save-btn" style="padding:8px 16px;border-radius:6px;border:none;cursor:pointer;">
+          Search
+        </button>
+      </form>
+
+      {% if order_search %}
+        <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
+          Showing results for <strong>"{{ order_search }}"</strong> – {{ rows|length }} order(s) found.
+        </p>
+      {% else %}
+        <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
+          Enter an Order ID above to view specific order details.
+        </p>
+      {% endif %}
+
+      {% if order_search and rows %}
+        <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
+          <thead>
+            <tr>
+              {% for col in columns %}
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
+                {{ col }}
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              {% for cell in row %}
+              <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
+                {{ cell }}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% elif order_search %}
+        <p style="font-size:0.9rem;color:#b91c1c;margin-top:6px;">
+          No orders found matching "{{ order_search }}".
+        </p>
+      {% endif %}
+    </div>
+
+  {% else %}
+    <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+      <svg style="width:64px;height:64px;margin-bottom:16px;color:#9ca3af;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <h3 style="margin-bottom:8px;color:#374151;">No Data Available</h3>
+      <p style="color:#6b7280;">No file has been uploaded yet for Order-to-Deliver Cycle (Dashboard 2).</p>
+      {% if user.is_authenticated and user.role == 'admin' %}
+      <p style="margin-top:12px;color:#6b7280;">Upload an Excel file from the <a href="{% url 'main_page' %}" style="color:#2563eb;text-decoration:underline;">home page</a> to get started.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% if has_data %}
+<script src="https://cdn.jsdelivr.net/npm/[email protected]/dist/chart.umd.min.js"></script>
+<script>
+  const otdLabels = {{ labels|safe }};
+  const otdLeadTime = {{ lead_time_data|safe }};
+  const otdOrderCount = {{ order_count_data|safe }};
+
+  const otdCtx = document.getElementById('otdChart').getContext('2d');
+  new Chart(otdCtx, {
+    data: {
+      labels: otdLabels,
+      datasets: [
+        {
+          type: 'line',
+          label: 'Avg Lead Time (days)',
+          data: otdLeadTime,
+          borderColor: 'rgb(37, 99, 235)',
+          backgroundColor: 'rgba(37, 99, 235, 0.1)',
+          borderWidth: 3,
+          tension: 0.3,
+          yAxisID: 'y'
+        },
+        {
+          type: 'bar',
+          label: 'Order Count',
+          data: otdOrderCount,
+          backgroundColor: 'rgba(16, 185, 129, 0.6)',
+          borderColor: 'rgba(16, 185, 129, 1)',
+          borderWidth: 1,
+          yAxisID: 'y1'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, position: 'top' }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Lead Time (days)' }
+        },
+        y1: {
+          position: 'right',
+          grid: { drawOnChartArea: false },
+          beginAtZero: true,
+          title: { display: true, text: 'Orders' }
+        }
+      }
+    }
+  });
+
+  // Download button handler (only if admin controls exist)
+  const downloadBtn = document.getElementById('download-btn');
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const selectedFile = document.getElementById('file-select').value;
+      if (!selectedFile) {
+        alert('Please select a file to download');
+        return;
+      }
+      const downloadUrl = '{% url "download_dashboard_file" %}?file=' + encodeURIComponent(selectedFile);
+      window.location.href = downloadUrl;
+    });
+  }
+
+  // Auto-submit when filters change
+  document.getElementById('year-filter').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+
+  document.getElementById('agg').addEventListener('change', function() {
+    this.closest('form').submit();
+  });
+</script>
+{% endif %}
+{% endblock %}
