@@ -2204,7 +2204,7 @@ def list_accounts(request):
 
 
     #Pagination
-    paginator = Paginator(users, 5)  # Show x users per page
+    paginator = Paginator(users, 10)  # Show x users per page
     page_obj = paginator.get_page(page_number)
 
     return render(request, 'accounts_list.html', {
