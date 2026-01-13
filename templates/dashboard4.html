@@ -44,7 +44,7 @@
     </form>
     {% endif %}
 
-    <!-- Time Filters (Available to all users) -->
+    <!-- Time Filters-->
     <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
       <label for="year-filter" style="font-weight:500;">Year:</label>
       <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
@@ -61,11 +61,9 @@
         <option value="year" {% if selected_agg == 'year' %}selected{% endif %}>Yearly</option>
       </select>
 
-      <!-- Hidden field to preserve file selection -->
       <input type="hidden" name="file" value="{{ selected_key }}">
     </form>
 
-    <!-- KPI Cards -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
       <div style="background:linear-gradient(135deg,#4f46e5,#6366f1);border-radius:10px;padding:20px;color:white;box-shadow:0 4px 8px rgba(0,0,0,0.12);">
         <div style="font-size:0.85rem;opacity:0.9;margin-bottom:6px;">Total Demand</div>
@@ -128,7 +126,7 @@
       </button>
     </form>
 
-    <!-- SKU summary: show only when searched; otherwise show helper text. If searched and none found, show message -->
+    <!-- SKU summary -->
     {% if sku_search %}
       {% if sku_rows %}
         <p style="font-size:0.85rem;color:#6b7280;margin:8px 0 12px 0;">

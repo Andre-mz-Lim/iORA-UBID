@@ -44,7 +44,7 @@
     </form>
     {% endif %}
 
-    <!-- Time Filters (Available to all users) -->
+    <!-- Time Filters-->
     <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
       <label for="year-filter" style="font-weight:500;">Year:</label>
       <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
@@ -61,15 +61,12 @@
         <option value="year" {% if selected_agg == 'year' %}selected{% endif %}>Yearly</option>
       </select>
 
-      <!-- Hidden field to preserve file selection -->
       <input type="hidden" name="file" value="{{ selected_key }}">
-      <!-- Preserve order search if exists -->
       {% if order_search %}
       <input type="hidden" name="order_id" value="{{ order_search }}">
       {% endif %}
     </form>
 
-    <!-- KPI Cards -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
       <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);text-align:center;">
         <h4 style="margin:0 0 10px 0;color:#6b7280;font-size:14px;font-weight:normal;">Total Orders</h4>
@@ -98,12 +95,11 @@
       <canvas id="otdChart" height="90"></canvas>
     </div>
 
-    <!-- Order Lookup (Search by Order ID) -->
+    <!-- Order Lookup-->
     <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
       <h2 style="margin-bottom:8px;">Order Lookup</h2>
 
       <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
-        <!-- keep currently selected dataset and agg when searching -->
         <input type="hidden" name="file" value="{{ selected_key }}">
         <input type="hidden" name="agg" value="{{ selected_agg }}">
 
