@@ -27,185 +27,418 @@ Run Project\
 
 Access System at http://127.0.0.1:8000/
 
-iORA (Intelligent Operational Reporting & Analytics) is a web-based analytics dashboard system built with Django and Chart.js that enables organizations to upload Excel datasets and generate interactive operational insights.
+# iORA – Unified Business Intelligence Dashboard
+
+## Overview
+**iORA (Unified Business Intelligence Dashboard)** is a web-based analytics dashboard system built with **Django** and **Chart.js** that enables organisations to upload Excel datasets and generate interactive operational insights.
+
+The system supports **role-based access**, **dynamic dashboards**, **data filtering**, and **searchable summaries**, allowing users to monitor performance metrics across multiple business domains.
+
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+## Key Features
+
+- **Authentication & Role Management**
+  - Secure login system
+  - Admin and standard user roles
+  - Session-based access control
+
+- **Dynamic Dashboards**
+  - Upload Excel files per dashboard
+  - Automatic data transformation and validation
+  - Interactive charts using Chart.js
+
+- **Flexible Time Aggregation**
+  - Monthly / Quarterly / Yearly (where applicable)
+
+- **Advanced Search**
+  - Order ID lookup (Dashboard 2)
+  - SKU & Item Name search (Dashboard 4)
+
+- **Cloud Storage Integration**
+  - AWS S3 used for Excel file storage
+  - Secure download for admins
+
+- **User Profile Management**
+  - Editable profile information
+  - Avatar upload with default fallback image
+
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+## System Architecture
+
+### Tech Stack
+| Layer | Technology |
+|------|------------|
+| Backend | Django |
+| Frontend | Django Templates + Chart.js |
+| Database | MySQL (AWS RDS compatible) |
+| Storage | AWS S3 |
+| Authentication | Django Auth |
+
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+## Dashboard Summary
+
+### Dashboard 1 – Financial Health
+- Revenue
+- Net Profit
+- Profit Margin
+- Customer Acquisition Cost (CAC)
+
+### Dashboard 2 – Order-to-Deliver Cycle
+- Purchase Order Date
+- Shipment Delivery Date
+- Lead Time (Days)
+- Order ID search (table hidden unless searched)
 
-The system supports role-based access, dynamic dashboards, data filtering, and searchable summaries, allowing users to monitor performance metrics across multiple business domains.
+### Dashboard 3 – Inventory Turnover
+- COGS
+- Beginning & Ending Inventory
+- Inventory Turnover Ratio
+
+### Dashboard 4 – Demand-Supply Matching
+- Product SKU
+- Item Name (clothing products)
+- Total Demand
+- Total Supply
+- Service Level (%)
+- SKU / Item Name search
+- Stockout period detection
 
+### Dashboard 5 – Cost & Productivity
+- Revenue vs Salary cost
+- Labor cost percentage
+- Department-level analysis
 
+### Dashboard 6 – Marketing
+- Total Impressions
+- Total Clicks
+- Total Conversions
+- Overall CTR
+- Conversion Rate
+- Total Campaigns 
+- Best Channel/Objective
+- Performance by Marketing Channel/Campaign Objective
+- Monthly Performance Trends
+- Top 5 Performing Campaigns
 
-KEY FEATURES
+### Dashboard 7 – Sales Productivity & Efficiency
+- Sales per square foot
+- Sales per employee
+- Transaction efficiency
+- Outlet-level performance
+- Heatmaps and trend charts
 
-- Authentication & Role Management
+### Dashboard 8 – Core/Executive HR
+- Headcount
+- Average Age
+- Total Salary
+- Turnover Rate
+- Absenteeism Rate
+- Hired vs Left (by Month)
 
-Secure login system
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Admin and standard user roles
+## File Upload Rules
+- Dashboards accept **Excel (.xlsx)** files (where enabled)
+- Files are stored in **dashboard-specific folders** on AWS S3
+- Column names are flexible but must match required fields
+- Clear error messages are shown for missing or invalid columns
 
-Session-based access control
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-- Dynamic Dashboards
+## Search Behavior
 
-Upload Excel files per dashboard
+### Dashboard 2 – Order Lookup
+- Search by **Order ID**
+- Order table is hidden until a search is performed
 
-Automatic data transformation and validation
+### Dashboard 4 – SKU Lookup
+- Search by:
+  - Product SKU
+  - Item Name
+- If no match is found:
+  > “No result found for ‘search term’”
 
-Interactive charts using Chart.js
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-- Flexible Time Aggregation
+## Profile Image Handling
+- Users can upload JPEG or PNG avatars
+- If no avatar exists:
+  - A default static profile image is shown
+- Header avatar and profile page avatar remain synchronized
 
-Monthly
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Quarterly
+# iORA – User Manual
 
-Yearly
+## 1. Introduction
 
-- Advanced Search
+iORA is a web-based analytics system that allows users to upload Excel datasets and view interactive dashboards for operational analysis.  
+This manual explains how to **log in**, **navigate dashboards**, **upload data**, **use filters**, and **search for records**.
 
-Order ID lookup (Dashboard 2)
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-SKU & Item Name search (Dashboard 4)
+## 2. System Access
 
-- Cloud Storage Integration
+### 2.1 Supported Browsers
+- Google Chrome (recommended)
+- Microsoft Edge
+- Mozilla Firefox
 
-AWS S3 used for Excel file storage
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Secure download for admins
+## 3. Login & Authentication
 
-- User Profile Management
+### 3.1 Login
+1. Open the system URL in your browser.
+2. Enter your **Staff ID** and **Password**.
+3. Click **Login**.
 
-Editable profile information
+If credentials are correct, you will be redirected to the **Main Page**.
 
-Avatar upload with default fallback image
+### 3.2 Logout
+- Click **← Logout** in the side menu.
+- Confirm when prompted.
 
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
+## 4. User Roles
 
+### 4.1 Admin
+Admins can:
+- Upload Excel files
+- Download datasets
+- Access all dashboards
+- Manage user accounts
 
-DASHBOARD SUMMARY 
+### 4.2 Standard User
+Standard users can:
+- View dashboards
+- Apply filters
+- Perform searches
+- View charts and KPIs
 
-Dashboard 1 – Financial Health
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Revenue
+## 5. Main Page
 
-Net Profit
+After logging in, the **Main Page** displays:
+- Navigation menu
+- Recently accessed dashboards
+- Upload options (Admin only)
 
-Profit Margin
+Use the side menu to navigate between dashboards.
 
-Customer Acquisition Cost (CAC)
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
+## 6. Dashboard Navigation
 
-Dashboard 2 – Order-to-Deliver Cycle
+Dashboards are listed in the left navigation menu:
+- Dashboard 1 – Financial Health
+- Dashboard 2 – Order-to-Deliver Cycle
+- Dashboard 3 – Inventory Turnover
+- Dashboard 4 – Demand-Supply Matching
+- Dashboard 5 – Cost & Productivity
+- Dashboard 6 – Marketing
+- Dashboard 7 – Sales Productivity
+- Dashboard 8 – Core / Executive HR
 
-Purchase Order Date
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Shipment Delivery Date
+## 7. File Upload (Admin Only)
 
-Lead Time (Days)
+1. Go to **Main Page**
+2. Select a dashboard from the upload dropdown
+3. Choose an Excel (.xlsx) file
+4. Click **Upload**
 
-Order ID search (no long tables shown by default)
+✔ The file is stored securely in AWS S3  
+✔ The latest file is automatically used in dashboards
 
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Dashboard 3 – Inventory Turnover
+## 8. Dashboard Features
 
-COGS
+### 8.1 Dashboard 1 – Financial Health
+Displays:
+- Revenue
+- Net Profit
+- Profit Margin
+- Customer Acquisition Cost (CAC)
 
-Beginning & Ending Inventory
+Filters:
+- Year
+- Recent months
 
-Inventory Turnover Ratio
+Charts update automatically when filters change.
 
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Dashboard 4 – Demand-Supply Matching
+### 8.2 Dashboard 2 – Order-to-Deliver Cycle
 
-Product SKU
+KPIs:
+- Total Orders
+- Average Lead Time
+- Fastest Period
+- Slowest Period
 
-Item Name (clothing products)
+Chart:
+- Average Lead Time vs Order Count
 
-Total Demand
+#### Order Search
+- Enter an **Order ID** in the search box
+- Results appear only after searching
+- The table is hidden by default to reduce clutter
 
-Total Supply
+If no match:
+> “No orders found matching ‘Order ID’”
 
-Service Level (%)
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-SKU / Item Name search
+### 8.3 Dashboard 3 – Inventory Turnover
 
-Stockout period detection
+Displays:
+- Cost of Goods Sold (COGS)
+- Average Inventory
+- Inventory Turnover Ratio
 
+Used to evaluate inventory efficiency.
 
-Dashboard 5 – Cost & Productivity
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Revenue vs Salary cost
+### 8.4 Dashboard 4 – Demand-Supply Matching
 
-Labor cost percentage
+KPIs:
+- Total Demand
+- Total Supply
+- Overall Service Level
+- Stockout Periods
 
-Department-level analysis
+Charts:
+- Demand vs Supply over time
+- Service Level trend
 
+#### SKU Search
+- Search by **Product SKU** or **Item Name**
+- SKU summary table only appears after searching
 
-Dashboard 6 - Marketing
+If no match:
+> “No result found for ‘search term’”
 
-Total Impressions
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Total Clicks
+### 8.5 Dashboard 5 – Cost & Productivity
 
-Total Conversions
+Displays:
+- Revenue vs Salary costs
+- Labor cost percentage
+- Department-level performance
 
-Overall CTR
+Used to evaluate operational efficiency.
 
-Conversion Rate
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Total Campaigns 
+### 8.6 Dashboard 6 – Marketing
 
-Best Channel/Objective
+Used to evaluate performances of various marketing campaigns and its KPIs.
 
-Compare performance by marketing channel/campaign objective
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Monthly performance trends
+### 8.7 Dashboard 7 – Sales Productivity & Efficiency
 
-Compare top performing campaigns
+Displays:
+- Sales per square foot
+- Sales per employee
+- Transactions per day
+- Outlet-level performance
 
+Includes:
+- Heatmaps
+- Trend charts
+- Performance comparisons
 
-Dashboard 7 – Sales Productivity
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Sales per square foot
+### 8.8 Dashboard 8 – Core/Executive HR
 
-Sales per employee
+Used to evaluate employee data
 
-Transaction efficiency
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Outlet performance heatmaps
+## 9. Filters & Controls
 
-Dashboard 8 - Core / Executive HR
+### 9.1 Time Aggregation
+Where available, users can select:
+- Monthly
+- Quarterly
+- Yearly
 
-Headcount
+Charts and KPIs update automatically.
 
-Average Age
+### 9.2 Dataset Selection (Admin)
+Admins can:
+- Switch between uploaded datasets
+- Download selected datasets
 
-Total Salary
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Turnover Rate
+## 10. Profile Management
 
-Absenteeism Rate
+### 10.1 View Profile
+- Click **Profile** from the side menu
 
-Hired vs Left (by Month)
+### 10.2 Update Profile
+Users can update:
+- Name
+- Email
+- Contact
+- Address
+- Password
 
+### 10.3 Profile Image
+- Upload JPEG or PNG images
+- If no image is uploaded, a **default avatar** is shown
+- Profile image appears consistently across all dashboards
 
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-- FILE UPLOAD RULES
+## 11. Error Messages
 
-Each dashboard accepts Excel (.xlsx) files
+The system provides clear messages such as:
+- Missing Excel columns
+- Invalid file format
+- No search results
+- Permission denied
 
-Files are uploaded and stored in dashboard-specific folders on S3
+Errors appear as pop-up alerts at the top-right of the screen.
 
-Column names are flexible but must match required fields
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-Errors are shown clearly if columns are missing
+## 12. Best Practices
 
+- Ensure Excel column headers match required fields
+- Use filters instead of uploading multiple files
+- Perform searches to avoid viewing large tables
+- Logout after use on shared devices
 
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-- PROFILE IMAGE HANDLING
+## 13. Support & Maintenance
 
-Users can upload JPEG or PNG avatars
+For issues:
+- Contact system administrator
+- Check error messages displayed in the dashboard
+- Verify Excel file structure before upload
 
-If no avatar exists:
+-----------------------------------------------------------------------------------------------------------------------------------------------
 
-A default static image is displayed
+## 14. Conclusion
 
-Header avatar and profile page avatar stay synchronized
+This system provides an intuitive and powerful way to analyze operational data using interactive dashboards, secure uploads, and advanced filtering.
+
+The system is designed to be:
+- User-friendly
+- Scalable
+- Easily extendable for future dashboards

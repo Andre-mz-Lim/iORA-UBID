@@ -44,7 +44,7 @@
     </form>
     {% endif %}
 
-    <!-- Time Filters-->
+    <!-- Time Filters -->
     <form method="get" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
       <label for="year-filter" style="font-weight:500;">Year:</label>
       <select id="year-filter" name="year" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:14px;">
@@ -62,8 +62,12 @@
       </select>
 
       <input type="hidden" name="file" value="{{ selected_key }}">
+      {% if sku_search %}
+      <input type="hidden" name="sku_search" value="{{ sku_search }}">
+      {% endif %}
     </form>
 
+    <!-- KPI Cards -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;">
       <div style="background:linear-gradient(135deg,#4f46e5,#6366f1);border-radius:10px;padding:20px;color:white;box-shadow:0 4px 8px rgba(0,0,0,0.12);">
         <div style="font-size:0.85rem;opacity:0.9;margin-bottom:6px;">Total Demand</div>
@@ -105,69 +109,76 @@
       <canvas id="serviceLevelChart" height="80"></canvas>
     </div>
 
-    <!-- Search Box -->
-    <form method="get" style="margin-bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <input type="hidden" name="file" value="{{ selected_key }}">
-      <input type="hidden" name="agg" value="{{ selected_agg }}">
+    <!-- SKU Lookup (Dashboard 2 style UI) -->
+    <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
+      <h2 style="margin-bottom:8px;">SKU Lookup</h2>
 
-      <input
-        type="text"
-        name="sku_search"
-        value="{{ sku_search }}"
-        placeholder="Search by SKU or Item Name"
-        style="padding:8px;border:1px solid #d1d5db;border-radius:6px;min-width:260px;"
-      >
-      <button
-        type="submit"
-        class="save-btn"
-        style="padding:8px 16px;border-radius:6px;border:none;outline:none;box-shadow:none;cursor:pointer;"
-      >
-        Search
-      </button>
-    </form>
+      <form method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;">
+        <input type="hidden" name="file" value="{{ selected_key }}">
+        <input type="hidden" name="agg" value="{{ selected_agg }}">
+        {% if selected_year %}
+        <input type="hidden" name="year" value="{{ selected_year }}">
+        {% endif %}
 
-    <!-- SKU summary -->
-    {% if sku_search %}
-      {% if sku_rows %}
-        <p style="font-size:0.85rem;color:#6b7280;margin:8px 0 12px 0;">
-          Showing results for <strong>"{{ sku_search }}"</strong> — {{ sku_rows|length }} result(s) found.
-        </p>
+        <label for="sku_search" style="font-size:0.9rem;color:#374151;font-weight:500;">
+          SKU / Item Name:
+        </label>
 
-        <div style="background:white;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:24px;overflow-x:auto;">
-          <h2 style="margin-bottom:8px;">SKU Summary</h2>
-          <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
-            <thead>
-              <tr>
-                {% for col in sku_columns %}
-                <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
-                  {{ col }}
-                </th>
-                {% endfor %}
-              </tr>
-            </thead>
-            <tbody>
-              {% for row in sku_rows %}
-              <tr>
-                {% for cell in row %}
-                <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
-                  {{ cell }}
-                </td>
-                {% endfor %}
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+        <input
+          type="text"
+          id="sku_search"
+          name="sku_search"
+          value="{{ sku_search }}"
+          placeholder="Enter SKU or Item Name"
+          style="padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;min-width:220px;font-size:0.9rem;"
+        />
+
+        <button type="submit" class="save-btn" style="padding:8px 16px;border-radius:6px;border:none;cursor:pointer;">
+          Search
+        </button>
+      </form>
+
+      {% if sku_search %}
+        {% if sku_rows %}
+          <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
+            Showing results for <strong>"{{ sku_search }}"</strong> – {{ sku_rows|length }} result(s) found.
+          </p>
+        {% else %}
+          <p style="font-size:0.9rem;color:#b91c1c;margin-top:6px;">
+            No result found for <strong>"{{ sku_search }}"</strong>.
+          </p>
+        {% endif %}
       {% else %}
-        <p style="margin-top:10px;font-size:0.9rem;color:#b91c1c;">
-          No result found for <strong>"{{ sku_search }}"</strong>.
+        <p style="font-size:0.85rem;color:#6b7280;margin-bottom:10px;">
+          Enter a SKU or Item Name above to view SKU summary.
         </p>
       {% endif %}
-    {% else %}
-      <p style="font-size:0.85rem;color:#6b7280;margin:8px 0 16px 0;">
-        Search by SKU or Item Name to view the SKU summary.
-      </p>
-    {% endif %}
+
+      {% if sku_search and sku_rows %}
+        <table style="width:100%;border-collapse:collapse;font-size:0.875rem;">
+          <thead>
+            <tr>
+              {% for col in sku_columns %}
+              <th style="text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;font-weight:600;color:#4b5563;">
+                {{ col }}
+              </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in sku_rows %}
+            <tr>
+              {% for cell in row %}
+              <td style="padding:6px 8px;border-bottom:1px solid #f3f4f6;color:#111827;">
+                {{ cell }}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
 
   {% else %}
     <div style="background:white;border-radius:10px;padding:40px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
