@@ -1128,6 +1128,16 @@ def _transform_demand_supply_matching(df, agg='month', selected_year='all'):
             product_col = lower_map[key]
             break
 
+    # item name column
+    item_name_candidates = [
+        'item name', 'product name', 'item', 'product_name'
+    ]
+    item_name_col = None
+    for key in item_name_candidates:
+        if key in lower_map:
+            item_name_col = lower_map[key]
+            break
+
     # supply quantity column
     supply_candidates = [
         'supply quantity', 'product quantity', 'supply', 'supply_qty',
@@ -1163,8 +1173,8 @@ def _transform_demand_supply_matching(df, agg='month', selected_year='all'):
 
     if not product_col or not supply_col or not demand_col or not date_col:
         raise ValueError(
-            "Dashboard 4 Excel must contain Product SKU, Supply Quantity, "
-            "Order Quantity and a Date column. Examples: 'Product SKU', "
+            "Dashboard 4 Excel must contain Product SKU, Item Name, Supply Quantity, "
+            "Order Quantity and a Date column. Examples: 'Product SKU', 'Item Name', "
             "'Supply Quantity', 'Order Quantity', 'Date'."
         )
 
@@ -1241,11 +1251,14 @@ def _transform_demand_supply_matching(df, agg='month', selected_year='all'):
     ].astype(str).tolist()
 
     # --- SKU summary ---
-    sku_grp = df.groupby(product_col, as_index=False).agg(
+    group_cols = [product_col]
+    if item_name_col:
+        group_cols.append(item_name_col)
+
+    sku_grp = df.groupby(group_cols, as_index=False).agg(
         Total_Demand=(demand_col, 'sum'),
         Total_Supply=(supply_col, 'sum')
-    )
-
+)
     def sku_service_level_row(row):
         d = row['Total_Demand']
         s = row['Total_Supply']
@@ -1969,6 +1982,23 @@ def generic_dashboard(request, dashboard_key, template_name):
 
         data_context["order_search"] = order_search
         data_context["rows"] = filtered_rows
+
+    # SKU search for dashboard 4
+    sku_search = ""
+    if dashboard_key == "dashboard4":
+        sku_search = request.GET.get("sku_search", "").strip()
+
+    # Apply SKU search only for Dashboard 4
+    if dashboard_key == "dashboard4" and sku_search:
+        search_lower = sku_search.lower()
+        filtered_rows = [
+            row for row in data_context.get("sku_rows", [])
+            if any(search_lower in str(cell).lower() for cell in row[:2])
+        ]
+        data_context["sku_rows"] = filtered_rows
+        data_context["sku_search"] = sku_search
+
+
 
     # Build final context - IMPORTANT: Merge data_context first, then override with specific values
     context = {

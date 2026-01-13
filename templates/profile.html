@@ -286,7 +286,7 @@
         {% if user.avatar %}
           <img src="{{ user.avatar.url }}" alt="profile picture" class="pfp" id="currentAvatar">
         {% else %}
-          <img src="{% static 'images/test_pfp.jpg' %}" alt="profile picture" class="pfp" id="currentAvatar">
+          <img src="{% static 'images/defaultpic.jpg' %}" alt="profile picture" class="pfp" id="currentAvatar">
         {% endif %}
 
         <!-- Hidden form triggered by pencil button -->
