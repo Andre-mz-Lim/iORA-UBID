@@ -14,13 +14,13 @@ MEMBERS
 Step 1: Unzip program file
 Step 2: Ensure Python and PIP are installed
 
-python -- version
+- python -- version
 
 or
 
 python3 --version
 
-pip --version
+- pip --version
 
 or
 
@@ -28,9 +28,9 @@ pip3 --version
 
 Step 3: Set up Virtual Environment
 
-- In the folder with the README and requirements.txt file, enter the following command
+In the folder with the README and requirements.txt file, enter the following command
 
-python -m venv venv
+- python -m venv venv
 
 or
 
@@ -56,7 +56,7 @@ cd ubid
 
 Step 7: Run Django App
 
-python manage.py runserver
+- python manage.py runserver
 
 or
 
