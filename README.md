@@ -14,35 +14,35 @@ MEMBERS
 Step 1: Unzip program file
 Step 2: Ensure Python and PIP are installed
 
-- python -- version
+python -- version
 
 or
 
-- python3 --version
+python3 --version
 
-- pip --version
+pip --version
 
 or
 
-- pip3 --version
+pip3 --version
 
 Step 3: Set up Virtual Environment
 
 In the folder with the README and requirements.txt file, enter the following command
 
-- python -m venv venv
+python -m venv venv
 
 or
 
-- python3 -m venv venv
+python3 -m venv venv
 
 Step 4: Initialise Django (Activate Environment):
 
-1. Windows:\
+1. Windows:
 
    venv\Scripts\activate.bat
 
-2. MAC / LINUX:\
+2. MAC / LINUX:
 
    source venv/bin/activate
 
@@ -56,11 +56,11 @@ cd ubid
 
 Step 7: Run Django App
 
-- python manage.py runserver
+python manage.py runserver
 
 or
 
-- python3 manage.py runserver
+python3 manage.py runserver
 
 - Access System at http://127.0.0.1:8000/
 
