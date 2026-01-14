@@ -14,61 +14,64 @@ MEMBERS
 Step 1: Unzip program file
 Step 2: Ensure Python and PIP are installed
 
-'''
+'''bash
 python -- version
 '''
 or
-'''
+'''bash
 python3 --version
 '''
-'''
+
+'''bash
 pip --version
 '''
 or
-'''
+'''bash
 pip3 --version
 '''
 
 Step 3: Set up Virtual Environment
 
 - In the folder with the README and requirements.txt file, enter the following command
-  '''
+
+  '''bash
   python -m venv venv
   '''
   or
-  '''
+  '''bash
   python3 -m venv venv
   '''
 
 Step 4: Initialise Django (Activate Environment):
 
 1. Windows:
-   '''
+   '''bash
    venv\Scripts\activate.bat
    '''
 2. MAC / LINUX:
-   '''
+   '''bash
    source venv/bin/activate
    '''
-   Step 5: Install dependencies
 
-'''
+Step 5: Install dependencies
+
+'''bash
 pip install -r requirements.txt
 '''
 
 Step 6: Enter ubid folder
 
-'''
+'''bash
 cd ubid
 '''
 
 Step 7: Run Django App
 
-'''
+'''bash
 python manage.py runserver
 '''
 or
-'''
+'''bash
 python3 manage.py runserver
 '''
 
